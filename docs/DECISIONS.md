@@ -38,10 +38,22 @@ Add a new entry for each decision. Never delete old ones; mark them **Superseded
 
 ### D-005: Tech stack
 - Date: 2026-12-15
-- Status: **Proposed — to be finalised in P0-2**
-- Proposal: Lightweight front end (Svelte or Preact), IndexedDB for local data (e.g. Dexie), small backend (PocketBase or Supabase) for sync, login, and the owner's remote dashboard.
-- Why: Small bundle sizes for old devices; low hosting cost.
-- To decide: which framework you are most comfortable with, hosting choice, oldest supported browser.
+- Status: Accepted
+- Context: Need a tiny, fast, offline-first PWA that runs smoothly on old laptops (2–4 GB RAM) and cheap Android phones, staying under the ~300 KB gzipped initial bundle budget.
+- Decision:
+  - **Frontend:** Preact + TypeScript + Vite
+  - **Local storage:** IndexedDB (added in P1-2, e.g. `idb` or `dexie`)
+  - **Testing:** Vitest
+  - **Lint/Format:** ESLint + Prettier (or TypeScript `tsc --noEmit`)
+  - **Backend (Phase 6):** PocketBase or Supabase (to be finalised in P6-1)
+- Consequences / trade-offs: Preact + Vite produces a very small initial bundle (~5–15 KB gzipped for the runtime) with familiar JSX/hooks ergonomics and strong TypeScript support.
+
+### D-006: Oldest supported browser and device target
+- Date: 2026-12-15
+- Status: Accepted
+- Context: The gym uses older, low-end laptops and phones, and we need a clear baseline for Vite build targets, CSS, and Service Worker / IndexedDB features.
+- Decision: Support **Chrome / Edge 90+** (Android 8+ and Windows 10+) on devices with ~2–4 GB RAM. Configure Vite `build.target` to `chrome90` / `edge90`.
+- Consequences / trade-offs: Modern Web Crypto (`crypto.subtle` for PIN hashing), IndexedDB, and Service Workers work natively without heavy polyfills, keeping the bundle small. Devices older than Chrome 90 are out of scope unless discovered during the pilot.
 
 ## Open questions
 See the TBD list in `docs/REQUIREMENTS.md`. Add new questions here with the date asked and who can answer.

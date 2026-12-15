@@ -1,0 +1,6 @@
+dist/
+node_modules/
+AGENTS.md
+CLAUDE.md
+docs/
+package-lock.json

@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-15 · **Current phase:** Phase 0 · **Overall:** 0 / 65 tasks done
+**Last updated:** 2026-12-15 · **Current phase:** Phase 1 · **Overall:** 6 / 65 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -8,7 +8,7 @@
 ## Progress overview
 | Phase | Name | Tasks | Done | Status |
 |---|---|---|---|---|
-| 0 | Foundation and decisions | 6 | 0 | Not started |
+| 0 | Foundation and decisions | 6 | 6 | Done |
 | 1 | Core data, auth and roles | 6 | 0 | Not started |
 | 2 | Members and check-in | 8 | 0 | Not started |
 | 3 | Walk-ins, sales and payments | 6 | 0 | Not started |
@@ -27,12 +27,12 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 
 ## Phase 0 — Foundation and decisions
 **Goal:** a working project skeleton with docs and agreed tooling.
-- [ ] **P0-1** Create the git repo and folder structure; add `AGENTS.md`, `CLAUDE.md`, and `docs/*` (the files are drafted; commit them)
-- [ ] **P0-2** Finalise the tech stack and record it in `docs/DECISIONS.md` (D-005)
-- [ ] **P0-3** Project scaffold: build, lint/format, PWA manifest and service worker skeleton
-- [ ] **P0-4** Performance budget check (script that fails if the bundle is over about 300 KB gzipped)
-- [ ] **P0-5** Test runner set up with one passing example test
-- [ ] **P0-6** Choose the oldest browser/device to support; note it in `docs/DECISIONS.md`
+- [x] **P0-1** Create the git repo and folder structure; add `AGENTS.md`, `CLAUDE.md`, and `docs/*` (the files are drafted; commit them)
+- [x] **P0-2** Finalise the tech stack and record it in `docs/DECISIONS.md` (D-005)
+- [x] **P0-3** Project scaffold: build, lint/format, PWA manifest and service worker skeleton
+- [x] **P0-4** Performance budget check (script that fails if the bundle is over about 300 KB gzipped)
+- [x] **P0-5** Test runner set up with one passing example test
+- [x] **P0-6** Choose the oldest browser/device to support; note it in `docs/DECISIONS.md`
 
 **Exit criteria:** app builds, opens in the browser, is installable, docs committed.
 
