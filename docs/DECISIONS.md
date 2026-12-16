@@ -55,5 +55,12 @@ Add a new entry for each decision. Never delete old ones; mark them **Superseded
 - Decision: Support **Chrome / Edge 90+** (Android 8+ and Windows 10+) on devices with ~2–4 GB RAM. Configure Vite `build.target` to `chrome90` / `edge90`.
 - Consequences / trade-offs: Modern Web Crypto (`crypto.subtle` for PIN hashing), IndexedDB, and Service Workers work natively without heavy polyfills, keeping the bundle small. Devices older than Chrome 90 are out of scope unless discovered during the pilot.
 
+### D-007: Native typed IndexedDB wrapper (no Dexie runtime dependency)
+- Date: 2026-12-16
+- Status: Accepted
+- Context: We need fast offline IndexedDB persistence while keeping the initial JS+CSS bundle well below the 300 KB gzipped budget for low-end devices.
+- Decision: Implement a small, typed IndexedDB wrapper (`src/db/idb.ts`) and repository functions (`src/db/repositories.ts`) using browser-native IndexedDB, and use `fake-indexeddb` as a devDependency only for Vitest unit tests.
+- Consequences / trade-offs: Zero runtime dependency overhead for storage (~1 KB vs ~20+ KB for Dexie), while keeping stores and indexes explicit and easy to test.
+
 ## Open questions
 See the TBD list in `docs/REQUIREMENTS.md`. Add new questions here with the date asked and who can answer.

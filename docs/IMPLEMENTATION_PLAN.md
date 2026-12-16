@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-15 · **Current phase:** Phase 1 · **Overall:** 6 / 65 tasks done
+**Last updated:** 2026-12-16 · **Current phase:** Phase 2 · **Overall:** 12 / 65 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -9,7 +9,7 @@
 | Phase | Name | Tasks | Done | Status |
 |---|---|---|---|---|
 | 0 | Foundation and decisions | 6 | 6 | Done |
-| 1 | Core data, auth and roles | 6 | 0 | Not started |
+| 1 | Core data, auth and roles | 6 | 6 | Done |
 | 2 | Members and check-in | 8 | 0 | Not started |
 | 3 | Walk-ins, sales and payments | 6 | 0 | Not started |
 | 4 | Shifts and cash count | 6 | 0 | Not started |
@@ -38,12 +38,12 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 
 ## Phase 1 — Core data, auth and roles
 **Goal:** data layer and secure access that everything else builds on.
-- [ ] **P1-1** Data schema: members, entrances, products, sales, membership payments, expenses, shifts, users, audit log (money as integer centavos)
-- [ ] **P1-2** Local storage layer (IndexedDB) with simple repository functions and tests
-- [ ] **P1-3** PIN login and roles (Owner, Staff, Relief) with permission checks
-- [ ] **P1-4** Owner settings screen: walk-in rates (₱40 / ₱30 defaults), membership price (TBD), products and prices, expiring-soon days
-- [ ] **P1-5** Audit log helper used by all sensitive actions
-- [ ] **P1-6** UI shell: navigation, big-button theme, high contrast, central strings file (English with Filipino labels)
+- [x] **P1-1** Data schema: members, entrances, products, sales, membership payments, expenses, shifts, users, audit log (money as integer centavos)
+- [x] **P1-2** Local storage layer (IndexedDB) with simple repository functions and tests
+- [x] **P1-3** PIN login and roles (Owner, Staff, Relief) with permission checks
+- [x] **P1-4** Owner settings screen: walk-in rates (₱40 / ₱30 defaults), membership price (TBD), products and prices, expiring-soon days
+- [x] **P1-5** Audit log helper used by all sensitive actions
+- [x] **P1-6** UI shell: navigation, big-button theme, high contrast, central strings file (English with Filipino labels)
 
 **Exit criteria:** can log in as each role; Owner can edit settings; Staff cannot; data persists after refresh.
 

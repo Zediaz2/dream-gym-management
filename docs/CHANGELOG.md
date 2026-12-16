@@ -15,6 +15,19 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-16] Phase 1 core data, IndexedDB, PIN auth, roles, and settings
+- Phase / tasks: P1 / P1-1, P1-2, P1-3, P1-4, P1-5, P1-6
+- What changed:
+  - Added TypeScript data schema (`src/types/schema.ts`), centavos/Manila date formatters (`src/utils/format.ts`), and role permission checks (`src/auth/permissions.ts`).
+  - Built native typed IndexedDB storage (`src/db/idb.ts`) and repositories (`src/db/repositories.ts`), tested with `fake-indexeddb`.
+  - Implemented salted SHA-256 PIN hashing, login rate limiting (5 attempts -> 30s lockout), first-time Owner setup, and PIN login (`src/auth/pin.ts`, `src/components/LoginScreen.tsx`).
+  - Added Owner-only settings screen for walk-in rates, membership price (TBD), expiring-soon days, Maya toggle, products, staff/relief accounts, and audit log preview (`src/components/SettingsScreen.tsx`, `src/services/admin.ts`).
+  - Built high-contrast, big-button UI shell with role-filtered navigation and central English/Filipino strings (`src/app.tsx`, `src/styles.css`, `src/i18n/strings.ts`).
+- Files touched: `package.json`, `package-lock.json`, `src/types/schema.ts`, `src/utils/format.ts`, `src/auth/*`, `src/db/*`, `src/services/admin.ts`, `src/i18n/strings.ts`, `src/components/*`, `src/app.tsx`, `src/styles.css`, `src/app.test.ts`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (12.72 KB gzip / 300 KB max), `npm test` (11/11 passed across 4 test files), `npm run lint`, `npm run format:check`
+- Decisions: D-007 (native typed IndexedDB wrapper, `fake-indexeddb` devDependency only)
+- Follow-ups / known issues: Ready to start Phase 2 (`P2-1` add / edit member).
+
 ## [2026-12-15] Phase 0 foundation, PWA scaffold, budget check, and test runner
 - Phase / tasks: P0 / P0-1, P0-2, P0-3, P0-4, P0-5, P0-6
 - What changed:

@@ -1,16 +1,181 @@
-export function formatCentavos(centavos: number): string {
-  const pesos = centavos / 100;
-  return Number.isInteger(pesos) ? `₱${pesos}` : `₱${pesos.toFixed(2)}`;
-}
+import { useEffect, useState } from 'preact/hooks';
+import { hasPermission } from './auth/permissions';
+import { LoginScreen } from './components/LoginScreen';
+import { SettingsScreen } from './components/SettingsScreen';
+import {
+  auditRepo,
+  createAuditActor,
+  productsRepo,
+  settingsRepo,
+  usersRepo,
+} from './db/repositories';
+import { STRINGS } from './i18n/strings';
+import { DEFAULT_SETTINGS, type GymSettings, type Product, type User } from './types/schema';
+
+type Tab = 'counter' | 'members' | 'shifts' | 'expenses' | 'reports' | 'settings';
+
+const SESSION_KEY = 'dream-gym-user-id';
 
 export function App() {
+  const [loading, setLoading] = useState(true);
+  const [users, setUsers] = useState<User[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [settings, setSettings] = useState<GymSettings>(DEFAULT_SETTINGS);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>('counter');
+
+  useEffect(() => {
+    async function loadInitial() {
+      const [loadedUsers, loadedSettings, loadedProducts] = await Promise.all([
+        usersRepo.getAll(),
+        settingsRepo.get(),
+        productsRepo.getAll(),
+      ]);
+      setUsers(loadedUsers);
+      setSettings(loadedSettings);
+      setProducts(loadedProducts);
+
+      const savedId = sessionStorage.getItem(SESSION_KEY);
+      if (savedId) {
+        const match = loadedUsers.find((u) => u.id === savedId && u.active);
+        if (match) setCurrentUser(match);
+      }
+      setLoading(false);
+    }
+
+    loadInitial().catch((err) => {
+      console.error('Failed to load initial data:', err);
+      setLoading(false);
+    });
+  }, []);
+
+  function handleAuthenticated(user: User) {
+    sessionStorage.setItem(SESSION_KEY, user.id);
+    setCurrentUser(user);
+    setActiveTab('counter');
+  }
+
+  async function handleLogout() {
+    if (currentUser) {
+      await auditRepo.log({
+        ...createAuditActor(currentUser),
+        action: 'logout',
+        targetType: 'user',
+        targetId: currentUser.id,
+      });
+    }
+    sessionStorage.removeItem(SESSION_KEY);
+    setCurrentUser(null);
+  }
+
+  function upsertUser(next: User) {
+    setUsers((prev) => {
+      const idx = prev.findIndex((u) => u.id === next.id);
+      if (idx === -1) return [...prev, next];
+      const copy = [...prev];
+      copy[idx] = next;
+      return copy;
+    });
+  }
+
+  function upsertProduct(next: Product) {
+    setProducts((prev) => {
+      const idx = prev.findIndex((p) => p.id === next.id);
+      if (idx === -1) return [...prev, next];
+      const copy = [...prev];
+      copy[idx] = next;
+      return copy;
+    });
+  }
+
+  if (loading) {
+    return (
+      <main class="shell">
+        <section class="card">
+          <p>{STRINGS.loading}</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <LoginScreen users={users} onAuthenticated={handleAuthenticated} onUserCreated={upsertUser} />
+    );
+  }
+
+  const tabs: Array<{ id: Tab; label: string; visible: boolean }> = [
+    { id: 'counter', label: STRINGS.nav.counter, visible: true },
+    { id: 'members', label: STRINGS.nav.members, visible: true },
+    { id: 'shifts', label: STRINGS.nav.shifts, visible: true },
+    {
+      id: 'expenses',
+      label: STRINGS.nav.expenses,
+      visible: hasPermission(currentUser.role, 'record_expense'),
+    },
+    {
+      id: 'reports',
+      label: STRINGS.nav.reports,
+      visible: hasPermission(currentUser.role, 'view_reports'),
+    },
+    {
+      id: 'settings',
+      label: STRINGS.nav.settings,
+      visible: hasPermission(currentUser.role, 'edit_settings'),
+    },
+  ];
+
   return (
-    <main class="shell">
-      <section class="card">
-        <span class="badge">Offline-First PWA</span>
-        <h1>Dream Gym Management</h1>
-        <p>Foundation ready. Next up: core data schema, local IndexedDB storage, and PIN login.</p>
-      </section>
-    </main>
+    <div class="app-frame">
+      <header class="topbar">
+        <div>
+          <strong class="brand">{STRINGS.appName}</strong>
+          <span class="badge">{STRINGS.offlineBadge}</span>
+        </div>
+        <div class="topbar-right">
+          <span class="user-pill">
+            {currentUser.name} · {STRINGS.roles[currentUser.role]}
+          </span>
+          <button type="button" class="btn" onClick={handleLogout}>
+            {STRINGS.logout}
+          </button>
+        </div>
+      </header>
+
+      <nav class="nav-bar" aria-label="Main navigation">
+        {tabs
+          .filter((t) => t.visible)
+          .map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              class={`btn nav-btn ${activeTab === t.id ? 'nav-btn-active' : ''}`}
+              onClick={() => setActiveTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+      </nav>
+
+      <main class="shell">
+        {activeTab === 'settings' ? (
+          <SettingsScreen
+            currentUser={currentUser}
+            settings={settings}
+            products={products}
+            users={users}
+            onSettingsChanged={setSettings}
+            onProductsChanged={upsertProduct}
+            onUsersChanged={upsertUser}
+          />
+        ) : (
+          <section class="card stack">
+            <h1>{STRINGS.nav[activeTab]}</h1>
+            <p class="muted">{STRINGS.placeholders[`${activeTab}Desc`]}</p>
+            <p>{STRINGS.placeholders.comingInPhase}</p>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
