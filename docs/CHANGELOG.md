@@ -15,6 +15,17 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-18] Phase 5 expenses, owner reports, and CSV exports
+- Phase / tasks: P5 / P5-1, P5-2, P5-3, P5-4, P5-5, P5-6, P5-7
+- What changed:
+  - Added pure reporting & CSV helpers (`src/domain/reports.ts`): daily summary (by source & payment method), monthly income/expenses/profit, best-selling items, expiring/expired memberships, attendance trends (by day, hour, weekday in Manila time), and `toCsv`.
+  - Added expense recording & Owner voiding (`src/services/expenses.ts`) enforcing `record_expense` (Staff & Owner allowed, Relief blocked) and till deduction when `paidFromTill` is enabled.
+  - Built `ExpensesScreen` (`src/components/ExpensesScreen.tsx`) and Owner-only `ReportsScreen` (`src/components/ReportsScreen.tsx`) with CSV export for each report, wired into `src/app.tsx`.
+- Files touched: `src/domain/reports.ts`, `src/domain/reports.test.ts`, `src/services/expenses.ts`, `src/services/expenses.test.ts`, `src/components/ExpensesScreen.tsx`, `src/components/ReportsScreen.tsx`, `src/i18n/strings.ts`, `src/app.tsx`, `src/styles.css`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (25.54 KB gzip / 300 KB max), `npm test` (27/27 passed across 12 test files), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-18] Phase 4 shifts, expected cash, variance, and shift guard
 - Phase / tasks: P4 / P4-1, P4-2, P4-3, P4-4, P4-5, P4-6
 - What changed:

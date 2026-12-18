@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-18 · **Current phase:** Phase 5 · **Overall:** 33 / 66 tasks done
+**Last updated:** 2026-12-18 · **Current phase:** Phase 6 · **Overall:** 40 / 66 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -13,12 +13,12 @@
 | 2 | Members and check-in | 8 | 8 | Done |
 | 3 | Walk-ins, sales and payments | 6 | 6 | Done |
 | 4 | Shifts and cash count | 6 | 6 | Done |
-| 5 | Expenses and reports | 7 | 0 | Not started |
+| 5 | Expenses and reports | 7 | 7 | Done |
 | 6 | Sync, owner remote access and backups | 7 | 0 | Not started |
 | 7 | Low-end hardening and QA | 7 | 0 | Not started |
 | 8 | Demo build and pitch | 5 | 0 | Not started |
 | 9 | Pilot and handover | 7 | 0 | Not started |
-| | **Total** | **66** | **33** | |
+| | **Total** | **66** | **40** | |
 
 Status values: Not started · In progress · Done · Blocked.
 Order matters: finish a phase's exit criteria before starting the next, unless the owner of the project decides otherwise.
@@ -85,13 +85,13 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 
 ## Phase 5 — Expenses and reports
 **Goal:** the owner can see how much the gym makes.
-- [ ] **P5-1** Expense entry (rent, electricity, salary, repairs, restocking, other)
-- [ ] **P5-2** Daily summary (income by entrance / membership / products; cash vs GCash)
-- [ ] **P5-3** Monthly income, expenses, and profit
-- [ ] **P5-4** Best-selling items
-- [ ] **P5-5** Expiring memberships list
-- [ ] **P5-6** Attendance trends (per day, busiest hours and days)
-- [ ] **P5-7** CSV export for each report
+- [x] **P5-1** Expense entry (rent, electricity, salary, repairs, restocking, other)
+- [x] **P5-2** Daily summary (income by entrance / membership / products; cash vs GCash)
+- [x] **P5-3** Monthly income, expenses, and profit
+- [x] **P5-4** Best-selling items
+- [x] **P5-5** Expiring memberships list
+- [x] **P5-6** Attendance trends (per day, busiest hours and days)
+- [x] **P5-7** CSV export for each report
 
 **Exit criteria:** report numbers match the raw records; Staff/Relief cannot open profit reports.
 

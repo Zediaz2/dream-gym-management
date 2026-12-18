@@ -177,4 +177,36 @@ export const STRINGS = {
     varianceOver: 'Over',
     varianceShort: 'Short',
   },
+
+  expenses: {
+    title: 'Expenses (Mga Gastos)',
+    accessDenied: 'Relief staff cannot record expenses.',
+    categoryLabel: 'Category',
+    descriptionLabel: 'Description (Para saan)',
+    descriptionPlaceholder: 'e.g. Whey sachet restock, electric bill',
+    amountLabel: 'Amount (₱)',
+    paidFromTillLabel: 'Paid from cash till (deduct from current shift)',
+    saveBtn: 'Record Expense',
+    recentHeading: 'Recent Expenses',
+    noExpenses: 'No expenses recorded yet.',
+    categories: {
+      rent: 'Rent',
+      electricity: 'Electricity',
+      salary: 'Salary',
+      repairs: 'Repairs',
+      restocking: 'Restocking',
+      other: 'Other',
+    },
+  },
+
+  reports: {
+    title: 'Owner Reports (Kita at Ulat)',
+    accessDenied: 'Owner access only. Staff and Relief cannot view profit or reports.',
+    exportCsvBtn: 'Export CSV',
+    dailyHeading: 'Daily Summary',
+    monthlyHeading: 'Monthly Income, Expenses & Profit',
+    bestSellersHeading: 'Best-Selling Items',
+    expiringHeading: 'Expiring & Expired Memberships',
+    attendanceHeading: 'Attendance Trends',
+  },
 } as const;

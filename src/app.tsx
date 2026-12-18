@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { hasPermission } from './auth/permissions';
 import { CounterScreen } from './components/CounterScreen';
+import { ExpensesScreen } from './components/ExpensesScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { MembersScreen } from './components/MembersScreen';
+import { ReportsScreen } from './components/ReportsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import { ShiftsScreen } from './components/ShiftsScreen';
 import {
@@ -253,6 +255,10 @@ export function App() {
             openShiftRecord={openShiftRecord}
             onShiftChanged={setOpenShiftRecord}
           />
+        ) : activeTab === 'expenses' ? (
+          <ExpensesScreen currentUser={currentUser} openShiftRecord={openShiftRecord} />
+        ) : activeTab === 'reports' ? (
+          <ReportsScreen currentUser={currentUser} settings={settings} />
         ) : activeTab === 'settings' ? (
           <SettingsScreen
             currentUser={currentUser}
