@@ -102,85 +102,96 @@ export function ShiftsScreen({
 
   return (
     <div class="stack">
-      <section class="card stack">
-        <h1>{STRINGS.shifts.title}</h1>
-        {notice && <p class="alert-success">{notice}</p>}
-        {error && <p class="alert-error">{error}</p>}
+      {/* Row 1: Top banner */}
+      <header class="bento-banner">
+        <div>
+          <h1>{STRINGS.shifts.title}</h1>
+          <span class="muted">
+            {openShiftRecord
+              ? `${STRINGS.shifts.openedByLabel}: ${userName(openShiftRecord.openedBy)} · ${formatManilaDateTime(openShiftRecord.openedAt)}`
+              : 'No shift currently open'}
+          </span>
+        </div>
+        <span class={`status-pill ${openShiftRecord ? 'status-active' : 'status-expired'}`}>
+          {openShiftRecord ? 'Shift Active' : 'Closed'}
+        </span>
+      </header>
 
-        {!openShiftRecord ? (
-          <form onSubmit={handleOpenShift} class="stack">
-            <h2>{STRINGS.shifts.openHeading}</h2>
-            <label class="field">
-              <span>{STRINGS.shifts.startingCashLabel}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                required
-                value={startingPesos}
-                onInput={(e) => setStartingPesos((e.target as HTMLInputElement).value)}
-              />
-            </label>
-            <button type="submit" class="btn btn-primary btn-lg">
-              {STRINGS.shifts.openBtn}
-            </button>
-          </form>
-        ) : (
-          <div class="stack">
-            <h2>{STRINGS.shifts.currentHeading}</h2>
-            <p class="muted">
-              {STRINGS.shifts.openedByLabel}: <strong>{userName(openShiftRecord.openedBy)}</strong>{' '}
-              · {formatManilaDateTime(openShiftRecord.openedAt)}
-            </p>
+      {/* Row 2: 3 equal Bento KPI cards when shift is open */}
+      {openShiftRecord && liveTotals && (
+        <section class="bento-kpi-row" aria-label="Live shift cash summary">
+          <div class="kpi-card kpi-card-dark">
+            <div class="kpi-label">{STRINGS.shifts.expectedCashLabel}</div>
+            <div class="kpi-value">{formatCentavos(liveTotals.expectedCashCentavos)}</div>
+            <span class="muted">
+              Start {formatCentavos(openShiftRecord.startingCashCentavos)} + Sales{' '}
+              {formatCentavos(liveTotals.cashSalesCentavos)} − Exp{' '}
+              {formatCentavos(liveTotals.cashExpensesCentavos)}
+            </span>
+          </div>
+          <div class="kpi-card kpi-card-blue">
+            <div class="kpi-label">{STRINGS.shifts.gcashTotalLabel}</div>
+            <div class="kpi-value">{formatCentavos(liveTotals.gcashTotalCentavos)}</div>
+            <span class="muted">Verify against GCash app</span>
+          </div>
+          <div class="kpi-card kpi-card-amber">
+            <div class="kpi-label">Payment Split</div>
+            <SplitBar
+              segments={[
+                {
+                  label: 'Cash',
+                  value: liveTotals.cashSalesCentavos,
+                  color: '#10b981',
+                  displayValue: formatCentavos(liveTotals.cashSalesCentavos),
+                },
+                {
+                  label: 'GCash',
+                  value: liveTotals.gcashTotalCentavos,
+                  color: '#007dfe',
+                  displayValue: formatCentavos(liveTotals.gcashTotalCentavos),
+                },
+                ...(settings.mayaEnabled
+                  ? [
+                      {
+                        label: 'Maya',
+                        value: liveTotals.mayaTotalCentavos,
+                        color: '#f59e0b',
+                        displayValue: formatCentavos(liveTotals.mayaTotalCentavos),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+        </section>
+      )}
 
-            {liveTotals && (
-              <div class="stack">
-                <div class="kpi-strip">
-                  <div class="kpi-card kpi-card-dark">
-                    <span class="muted">{STRINGS.shifts.expectedCashLabel}</span>
-                    <span class="kpi-value">{formatCentavos(liveTotals.expectedCashCentavos)}</span>
-                    <span class="muted">
-                      Start {formatCentavos(openShiftRecord.startingCashCentavos)} + Sales{' '}
-                      {formatCentavos(liveTotals.cashSalesCentavos)} − Exp{' '}
-                      {formatCentavos(liveTotals.cashExpensesCentavos)}
-                    </span>
-                  </div>
-                  <div class="kpi-card">
-                    <span class="muted">{STRINGS.shifts.gcashTotalLabel}</span>
-                    <span class="kpi-value">{formatCentavos(liveTotals.gcashTotalCentavos)}</span>
-                    <span class="muted">Verify against GCash app</span>
-                  </div>
-                </div>
-                <SplitBar
-                  segments={[
-                    {
-                      label: 'Cash Sales',
-                      value: liveTotals.cashSalesCentavos,
-                      color: '#10b981',
-                      displayValue: formatCentavos(liveTotals.cashSalesCentavos),
-                    },
-                    {
-                      label: 'GCash',
-                      value: liveTotals.gcashTotalCentavos,
-                      color: '#007dfe',
-                      displayValue: formatCentavos(liveTotals.gcashTotalCentavos),
-                    },
-                    ...(settings.mayaEnabled
-                      ? [
-                          {
-                            label: 'Maya',
-                            value: liveTotals.mayaTotalCentavos,
-                            color: '#f59e0b',
-                            displayValue: formatCentavos(liveTotals.mayaTotalCentavos),
-                          },
-                        ]
-                      : []),
-                  ]}
+      {notice && <p class="alert-success">{notice}</p>}
+      {error && <p class="alert-error">{error}</p>}
+
+      {/* Row 3: Wide left Open/Close Shift + Right History */}
+      <div class={canViewHistory ? 'bento-split' : 'stack'}>
+        <section class="card stack">
+          {!openShiftRecord ? (
+            <form onSubmit={handleOpenShift} class="stack">
+              <h2>{STRINGS.shifts.openHeading}</h2>
+              <label class="field">
+                <span>{STRINGS.shifts.startingCashLabel}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={startingPesos}
+                  onInput={(e) => setStartingPesos((e.target as HTMLInputElement).value)}
                 />
-              </div>
-            )}
-
+              </label>
+              <button type="submit" class="btn btn-primary btn-lg">
+                {STRINGS.shifts.openBtn}
+              </button>
+            </form>
+          ) : (
             <form onSubmit={handleCloseShift} class="stack">
-              <h3>{STRINGS.shifts.closeHeading}</h3>
+              <h2>{STRINGS.shifts.closeHeading}</h2>
               <div class="grid-2">
                 <label class="field">
                   <span>{STRINGS.shifts.countedCashLabel}</span>
@@ -205,60 +216,60 @@ export function ShiftsScreen({
                 {STRINGS.shifts.closeBtn}
               </button>
             </form>
-          </div>
-        )}
-      </section>
-
-      {canViewHistory && (
-        <section class="card stack">
-          <h2>{STRINGS.shifts.historyHeading}</h2>
-          {history.length === 0 ? (
-            <p class="muted">{STRINGS.shifts.noHistory}</p>
-          ) : (
-            <ul class="list">
-              {history.map((s) => {
-                const variance = s.varianceCentavos ?? 0;
-                const badgeClass =
-                  variance === 0
-                    ? 'status-active'
-                    : variance > 0
-                      ? 'status-expiring'
-                      : 'status-expired';
-                const badgeText =
-                  variance === 0
-                    ? STRINGS.shifts.varianceExact
-                    : variance > 0
-                      ? `${STRINGS.shifts.varianceOver} +${formatCentavos(variance)}`
-                      : `${STRINGS.shifts.varianceShort} ${formatCentavos(variance)}`;
-
-                return (
-                  <li key={s.id} class="member-card">
-                    <div class="list-row-plain">
-                      <div>
-                        <strong>{userName(s.openedBy)}</strong>
-                        {s.closedBy && s.closedBy !== s.openedBy && (
-                          <span class="muted"> → closed by {userName(s.closedBy)}</span>
-                        )}
-                        <div class="muted">
-                          {formatManilaDateTime(s.openedAt)} —{' '}
-                          {s.closedAt ? formatManilaDateTime(s.closedAt) : ''}
-                        </div>
-                      </div>
-                      <span class={`status-pill ${badgeClass}`}>{badgeText}</span>
-                    </div>
-                    <div class="muted">
-                      Expected: {formatCentavos(s.expectedCashCentavos ?? 0)} · Counted:{' '}
-                      {formatCentavos(s.countedCashCentavos ?? 0)} · GCash:{' '}
-                      {formatCentavos(s.gcashTotalCentavos ?? 0)}
-                    </div>
-                    {s.notes && <div class="muted">Note: {s.notes}</div>}
-                  </li>
-                );
-              })}
-            </ul>
           )}
         </section>
-      )}
+
+        {canViewHistory && (
+          <section class="card stack">
+            <h2>{STRINGS.shifts.historyHeading}</h2>
+            {history.length === 0 ? (
+              <p class="muted">{STRINGS.shifts.noHistory}</p>
+            ) : (
+              <ul class="list">
+                {history.map((s) => {
+                  const variance = s.varianceCentavos ?? 0;
+                  const badgeClass =
+                    variance === 0
+                      ? 'status-active'
+                      : variance > 0
+                        ? 'status-expiring'
+                        : 'status-expired';
+                  const badgeText =
+                    variance === 0
+                      ? STRINGS.shifts.varianceExact
+                      : variance > 0
+                        ? `${STRINGS.shifts.varianceOver} +${formatCentavos(variance)}`
+                        : `${STRINGS.shifts.varianceShort} ${formatCentavos(variance)}`;
+
+                  return (
+                    <li key={s.id} class="member-card">
+                      <div class="list-row-plain">
+                        <div>
+                          <strong>{userName(s.openedBy)}</strong>
+                          {s.closedBy && s.closedBy !== s.openedBy && (
+                            <span class="muted"> → closed by {userName(s.closedBy)}</span>
+                          )}
+                          <div class="muted">
+                            {formatManilaDateTime(s.openedAt)} —{' '}
+                            {s.closedAt ? formatManilaDateTime(s.closedAt) : ''}
+                          </div>
+                        </div>
+                        <span class={`status-pill ${badgeClass}`}>{badgeText}</span>
+                      </div>
+                      <div class="muted">
+                        Expected: {formatCentavos(s.expectedCashCentavos ?? 0)} · Counted:{' '}
+                        {formatCentavos(s.countedCashCentavos ?? 0)} · GCash:{' '}
+                        {formatCentavos(s.gcashTotalCentavos ?? 0)}
+                      </div>
+                      {s.notes && <div class="muted">Note: {s.notes}</div>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

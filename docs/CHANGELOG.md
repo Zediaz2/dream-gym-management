@@ -15,6 +15,16 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Bento Dashboard Layout & Left Sidebar Rail
+- Phase / tasks: P5 / P5-6b (user-requested wireframe layout)
+- What changed:
+  - Replaced top pill navigation with a full-height left-rail sidebar (`src/app.tsx`, `src/styles.css`) featuring a rounded white gym identity card at the top, stacked icon navigation buttons, and a bottom-pinned Logout CTA, collapsing to a mobile topbar + drawer on small screens.
+  - Aligned `CounterScreen`, `MembersScreen`, `ShiftsScreen`, and `ReportsScreen` to the 3-row Bento dashboard grid: top full-width status banner, 3-column KPI strip with inline `Sparkline` and `SplitBar` charts (`src/components/Charts.tsx`), and an asymmetric wide-left / right-panel workspace.
+- Files touched: `src/app.tsx`, `src/styles.css`, `src/components/Charts.tsx`, `src/components/CounterScreen.tsx`, `src/components/MembersScreen.tsx`, `src/components/ShiftsScreen.tsx`, `src/components/ReportsScreen.tsx`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (29.58 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-18] Visual redesign: Obsidian & Emerald athletic theme + SVG charts
 - Phase / tasks: P5 / P5-6a (user-requested visual & chart upgrade)
 - What changed:

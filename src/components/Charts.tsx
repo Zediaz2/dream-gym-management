@@ -228,3 +228,37 @@ export function HorizontalRankBars({
     </div>
   );
 }
+
+export function Sparkline({ values, color = '#10b981' }: { values: number[]; color?: string }) {
+  const safe = values.length >= 2 ? values : [0, ...(values.length === 1 ? values : [0])];
+  const max = Math.max(1, ...safe);
+  const min = Math.min(0, ...safe);
+  const range = Math.max(1, max - min);
+  const width = 120;
+  const height = 34;
+  const pad = 3;
+
+  const points = safe
+    .map((v, i) => {
+      const x = (i / (safe.length - 1)) * (width - pad * 2) + pad;
+      const y = height - pad - ((v - min) / range) * (height - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  const areaPoints = `${pad},${height} ${points} ${width - pad},${height}`;
+
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} class="sparkline-svg" aria-hidden="true">
+      <polygon points={areaPoints} fill={color} fillOpacity="0.18" />
+      <polyline
+        points={points}
+        fill="none"
+        stroke={color}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

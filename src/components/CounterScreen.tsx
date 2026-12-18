@@ -25,7 +25,7 @@ import type {
   User,
 } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, toManilaDateString } from '../utils/format';
-import { SplitBar } from './Charts';
+import { Sparkline, SplitBar } from './Charts';
 
 interface CounterScreenProps {
   currentUser: User;
@@ -107,6 +107,19 @@ export function CounterScreen({
     () => todaySummary.items.filter((i) => i.targetType === 'entrance' && !i.voided).length,
     [todaySummary.items],
   );
+
+  const revenueSpark = useMemo(() => {
+    const amounts = [...todaySummary.items]
+      .reverse()
+      .filter((i) => !i.voided && i.amountCentavos > 0)
+      .map((i) => i.amountCentavos);
+    if (amounts.length === 0) return [0, 0];
+    let running = 0;
+    return amounts.map((a) => {
+      running += a;
+      return running;
+    });
+  }, [todaySummary.items]);
 
   function adjustQty(productId: string, delta: number) {
     setQuantities((prev) => {
@@ -215,124 +228,265 @@ export function CounterScreen({
 
   return (
     <div class="stack">
-      <div class="kpi-strip">
+      {/* Row 1: Top full-width banner */}
+      <header class="bento-banner">
+        <div>
+          <h1>{STRINGS.counter.title}</h1>
+          <span class="muted">Today: {today} (Manila) · Fast 2-tap counter register</span>
+        </div>
+        <div class="btn-group">
+          <span class={`status-pill ${openShiftRecord ? 'status-active' : 'status-expired'}`}>
+            {openShiftRecord ? 'Shift Open' : 'Shift Closed'}
+          </span>
+          {!openShiftRecord && (
+            <button type="button" class="btn btn-primary btn-sm" onClick={onGoToShifts}>
+              {STRINGS.counter.openShiftNowBtn}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Row 2: 3 equal Bento KPI cards */}
+      <section class="bento-kpi-row" aria-label="Counter summary">
         <div class="kpi-card kpi-card-dark">
-          <span class="muted">Today's Revenue</span>
-          <span class="kpi-value">{formatCentavos(todaySummary.totalCentavos)}</span>
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-label">Today's Revenue</div>
+              <div class="kpi-value">{formatCentavos(todaySummary.totalCentavos)}</div>
+            </div>
+            <Sparkline values={revenueSpark} color="#10b981" />
+          </div>
           <span class="muted">
-            {todaySummary.items.filter((i) => !i.voided).length} active entries
+            {todaySummary.items.filter((i) => !i.voided).length} recorded entries
           </span>
         </div>
-        <div class="kpi-card">
-          <span class="muted">Entrances Today</span>
-          <span class="kpi-value">{activeCheckinsCount}</span>
-          <span class="muted">Walk-ins & check-ins</span>
+
+        <div class="kpi-card kpi-card-blue">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-label">Cash vs GCash</div>
+              <div class="kpi-value">
+                {formatCentavos(todaySummary.cashCentavos)} /{' '}
+                {formatCentavos(todaySummary.gcashCentavos)}
+              </div>
+            </div>
+          </div>
+          <SplitBar segments={splitSegments} />
         </div>
+
         <div class="kpi-card kpi-card-amber">
-          <span class="muted">Shift Status</span>
-          <span class="kpi-value">{openShiftRecord ? 'Open' : 'Closed'}</span>
-          <span class="muted">
-            {openShiftRecord
-              ? `Till start ${formatCentavos(openShiftRecord.startingCashCentavos)}`
-              : 'Open shift to charge'}
-          </span>
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-label">Entrances Today</div>
+              <div class="kpi-value">{activeCheckinsCount}</div>
+            </div>
+            <span class={`status-pill ${openShiftRecord ? 'status-active' : 'status-expiring'}`}>
+              {openShiftRecord
+                ? `Start ${formatCentavos(openShiftRecord.startingCashCentavos)}`
+                : 'No Till'}
+            </span>
+          </div>
+          <span class="muted">Walk-ins & member check-ins</span>
         </div>
-      </div>
+      </section>
 
       {!openShiftRecord && (
         <div class="expired-box">
           <strong>{STRINGS.counter.noShiftTitle}</strong>
           <span class="muted">{STRINGS.counter.noShiftHint}</span>
-          <div class="btn-group">
-            <button type="button" class="btn btn-primary" onClick={onGoToShifts}>
-              {STRINGS.counter.openShiftNowBtn}
-            </button>
-          </div>
         </div>
       )}
 
       {notice && <p class="alert-success">{notice}</p>}
       {error && <p class="alert-error">{error}</p>}
 
-      <div class="counter-layout">
-        <section class="card stack">
-          <h1>{STRINGS.counter.title}</h1>
-
-          <div class="stack">
-            <strong>{STRINGS.counter.walkinHeading}</strong>
-            <div class="btn-group">
-              <button
-                type="button"
-                class={`btn btn-lg ${walkinKind === 'walkin_regular' ? 'btn-primary' : ''}`}
-                onClick={() =>
-                  setWalkinKind((k) => (k === 'walkin_regular' ? undefined : 'walkin_regular'))
-                }
-              >
-                {STRINGS.counter.regularBtn} · {formatCentavos(settings.walkinRegularCentavos)}
-              </button>
-              <button
-                type="button"
-                class={`btn btn-lg ${walkinKind === 'walkin_student' ? 'btn-primary' : ''}`}
-                onClick={() =>
-                  setWalkinKind((k) => (k === 'walkin_student' ? undefined : 'walkin_student'))
-                }
-              >
-                {STRINGS.counter.studentBtn} · {formatCentavos(settings.walkinStudentCentavos)}
-              </button>
-              {walkinKind && (
-                <button type="button" class="btn" onClick={() => setWalkinKind(undefined)}>
-                  {STRINGS.counter.noWalkinBtn}
+      {/* Row 3: Wide left register & transactions + Right live ticket */}
+      <div class="bento-split">
+        <div class="stack">
+          <section class="card stack">
+            <div class="stack">
+              <strong>{STRINGS.counter.walkinHeading}</strong>
+              <div class="btn-group">
+                <button
+                  type="button"
+                  class={`btn btn-lg ${walkinKind === 'walkin_regular' ? 'btn-primary' : ''}`}
+                  onClick={() =>
+                    setWalkinKind((k) => (k === 'walkin_regular' ? undefined : 'walkin_regular'))
+                  }
+                >
+                  {STRINGS.counter.regularBtn} · {formatCentavos(settings.walkinRegularCentavos)}
                 </button>
+                <button
+                  type="button"
+                  class={`btn btn-lg ${walkinKind === 'walkin_student' ? 'btn-primary' : ''}`}
+                  onClick={() =>
+                    setWalkinKind((k) => (k === 'walkin_student' ? undefined : 'walkin_student'))
+                  }
+                >
+                  {STRINGS.counter.studentBtn} · {formatCentavos(settings.walkinStudentCentavos)}
+                </button>
+                {walkinKind && (
+                  <button type="button" class="btn" onClick={() => setWalkinKind(undefined)}>
+                    {STRINGS.counter.noWalkinBtn}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div class="stack">
+              <strong>{STRINGS.counter.productsHeading}</strong>
+              {activeProducts.length === 0 ? (
+                <p class="muted">{STRINGS.counter.noProducts}</p>
+              ) : (
+                <div class="product-grid">
+                  {activeProducts.map((p) => {
+                    const qty = quantities[p.id] ?? 0;
+                    return (
+                      <div
+                        key={p.id}
+                        class={`product-tile ${qty > 0 ? 'product-tile-active' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          class="product-add-btn"
+                          onClick={() => adjustQty(p.id, 1)}
+                        >
+                          <strong>{p.name}</strong>
+                          <span class="product-price">{formatCentavos(p.priceCentavos)}</span>
+                        </button>
+                        {qty > 0 && (
+                          <div class="qty-row">
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              aria-label={`Decrease ${p.name}`}
+                              onClick={() => adjustQty(p.id, -1)}
+                            >
+                              −
+                            </button>
+                            <strong>{qty}</strong>
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              aria-label={`Increase ${p.name}`}
+                              onClick={() => adjustQty(p.id, 1)}
+                            >
+                              +
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
-          </div>
+          </section>
 
-          <div class="stack">
-            <strong>{STRINGS.counter.productsHeading}</strong>
-            {activeProducts.length === 0 ? (
-              <p class="muted">{STRINGS.counter.noProducts}</p>
+          {voidTarget && (
+            <section class="card stack">
+              <h2>
+                {canApproveVoid ? STRINGS.counter.voidBtn : STRINGS.counter.requestVoidBtn}:{' '}
+                {voidTarget.label}
+              </h2>
+              <form onSubmit={handleSubmitVoid} class="stack">
+                <label class="field">
+                  <span>{STRINGS.counter.voidReasonPrompt}</span>
+                  <input
+                    type="text"
+                    required
+                    value={voidReason}
+                    onInput={(e) => setVoidReason((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+                <div class="btn-group">
+                  <button type="submit" class="btn btn-primary">
+                    {canApproveVoid ? STRINGS.counter.voidBtn : STRINGS.counter.requestVoidBtn}
+                  </button>
+                  <button type="button" class="btn" onClick={() => setVoidTarget(null)}>
+                    {STRINGS.members.cancelBtn}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          <section class="card stack">
+            <div class="list-row-plain">
+              <h2>{STRINGS.counter.todayHeading}</h2>
+              <strong>Total: {formatCentavos(todaySummary.totalCentavos)}</strong>
+            </div>
+
+            {todaySummary.items.length === 0 ? (
+              <p class="muted">{STRINGS.counter.noTodayTx}</p>
             ) : (
-              <div class="product-grid">
-                {activeProducts.map((p) => {
-                  const qty = quantities[p.id] ?? 0;
-                  return (
-                    <div key={p.id} class={`product-tile ${qty > 0 ? 'product-tile-active' : ''}`}>
-                      <button
-                        type="button"
-                        class="product-add-btn"
-                        onClick={() => adjustQty(p.id, 1)}
-                      >
-                        <strong>{p.name}</strong>
-                        <span class="product-price">{formatCentavos(p.priceCentavos)}</span>
-                      </button>
-                      {qty > 0 && (
-                        <div class="qty-row">
+              <ul class="list">
+                {todaySummary.items.map((item) => (
+                  <li key={`${item.targetType}-${item.id}`} class="list-row">
+                    <div>
+                      <strong>{item.label}</strong>
+                      {item.amountCentavos > 0 && (
+                        <span>
+                          {' '}
+                          — {formatCentavos(item.amountCentavos)} ({item.paymentMethod})
+                        </span>
+                      )}
+                      {item.gcashRef && <span class="muted"> · Ref: {item.gcashRef}</span>}
+                      {item.voided && (
+                        <span class="status-pill status-expired">
+                          {' '}
+                          {STRINGS.counter.voidedBadge}
+                        </span>
+                      )}
+                      {!item.voided && item.voidStatus === 'pending' && (
+                        <span class="status-pill status-expiring">
+                          {' '}
+                          {STRINGS.counter.pendingVoidBadge}
+                        </span>
+                      )}
+                      <div class="muted">{formatManilaDateTime(item.createdAt)}</div>
+                    </div>
+
+                    <div class="btn-group">
+                      {!item.voided && item.voidStatus === 'pending' && canApproveVoid && (
+                        <>
+                          <button
+                            type="button"
+                            class="btn btn-primary btn-sm"
+                            onClick={() => handleApprovePending(item)}
+                          >
+                            {STRINGS.counter.approveVoidBtn}
+                          </button>
                           <button
                             type="button"
                             class="btn btn-sm"
-                            aria-label={`Decrease ${p.name}`}
-                            onClick={() => adjustQty(p.id, -1)}
+                            onClick={() => handleRejectPending(item)}
                           >
-                            −
+                            {STRINGS.counter.rejectVoidBtn}
                           </button>
-                          <strong>{qty}</strong>
-                          <button
-                            type="button"
-                            class="btn btn-sm"
-                            aria-label={`Increase ${p.name}`}
-                            onClick={() => adjustQty(p.id, 1)}
-                          >
-                            +
-                          </button>
-                        </div>
+                        </>
+                      )}
+                      {!item.voided && item.voidStatus !== 'pending' && canRequestVoid && (
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          onClick={() => {
+                            setVoidTarget(item);
+                            setVoidReason('');
+                          }}
+                        >
+                          {canApproveVoid
+                            ? STRINGS.counter.voidBtn
+                            : STRINGS.counter.requestVoidBtn}
+                        </button>
                       )}
                     </div>
-                  );
-                })}
-              </div>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
-        </section>
+          </section>
+        </div>
 
         <aside class="card card-hero ticket-card stack">
           <div class="list-row-plain">
@@ -414,107 +568,6 @@ export function CounterScreen({
           </button>
         </aside>
       </div>
-
-      {voidTarget && (
-        <section class="card stack">
-          <h2>
-            {canApproveVoid ? STRINGS.counter.voidBtn : STRINGS.counter.requestVoidBtn}:{' '}
-            {voidTarget.label}
-          </h2>
-          <form onSubmit={handleSubmitVoid} class="stack">
-            <label class="field">
-              <span>{STRINGS.counter.voidReasonPrompt}</span>
-              <input
-                type="text"
-                required
-                value={voidReason}
-                onInput={(e) => setVoidReason((e.target as HTMLInputElement).value)}
-              />
-            </label>
-            <div class="btn-group">
-              <button type="submit" class="btn btn-primary">
-                {canApproveVoid ? STRINGS.counter.voidBtn : STRINGS.counter.requestVoidBtn}
-              </button>
-              <button type="button" class="btn" onClick={() => setVoidTarget(null)}>
-                {STRINGS.members.cancelBtn}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <section class="card stack">
-        <div class="list-row-plain">
-          <h2>{STRINGS.counter.todayHeading}</h2>
-          <strong>Total: {formatCentavos(todaySummary.totalCentavos)}</strong>
-        </div>
-
-        <SplitBar segments={splitSegments} />
-
-        {todaySummary.items.length === 0 ? (
-          <p class="muted">{STRINGS.counter.noTodayTx}</p>
-        ) : (
-          <ul class="list">
-            {todaySummary.items.map((item) => (
-              <li key={`${item.targetType}-${item.id}`} class="list-row">
-                <div>
-                  <strong>{item.label}</strong>
-                  {item.amountCentavos > 0 && (
-                    <span>
-                      {' '}
-                      — {formatCentavos(item.amountCentavos)} ({item.paymentMethod})
-                    </span>
-                  )}
-                  {item.gcashRef && <span class="muted"> · Ref: {item.gcashRef}</span>}
-                  {item.voided && (
-                    <span class="status-pill status-expired"> {STRINGS.counter.voidedBadge}</span>
-                  )}
-                  {!item.voided && item.voidStatus === 'pending' && (
-                    <span class="status-pill status-expiring">
-                      {' '}
-                      {STRINGS.counter.pendingVoidBadge}
-                    </span>
-                  )}
-                  <div class="muted">{formatManilaDateTime(item.createdAt)}</div>
-                </div>
-
-                <div class="btn-group">
-                  {!item.voided && item.voidStatus === 'pending' && canApproveVoid && (
-                    <>
-                      <button
-                        type="button"
-                        class="btn btn-primary btn-sm"
-                        onClick={() => handleApprovePending(item)}
-                      >
-                        {STRINGS.counter.approveVoidBtn}
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-sm"
-                        onClick={() => handleRejectPending(item)}
-                      >
-                        {STRINGS.counter.rejectVoidBtn}
-                      </button>
-                    </>
-                  )}
-                  {!item.voided && item.voidStatus !== 'pending' && canRequestVoid && (
-                    <button
-                      type="button"
-                      class="btn btn-sm"
-                      onClick={() => {
-                        setVoidTarget(item);
-                        setVoidReason('');
-                      }}
-                    >
-                      {canApproveVoid ? STRINGS.counter.voidBtn : STRINGS.counter.requestVoidBtn}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

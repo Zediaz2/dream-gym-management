@@ -30,6 +30,95 @@ type Tab = 'counter' | 'members' | 'shifts' | 'expenses' | 'reports' | 'settings
 
 const SESSION_KEY = 'dream-gym-user-id';
 
+function NavIcon({ tab }: { tab: Tab }) {
+  switch (tab) {
+    case 'counter':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <rect x="3" y="4" width="18" height="14" rx="2" />
+          <path d="M7 15h4M15 15h2M3 10h18" />
+        </svg>
+      );
+    case 'members':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <circle cx="9" cy="8" r="4" />
+          <path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6" />
+          <path d="M17 11a3 3 0 1 0 0-6M22 20c0-2.5-1.8-4.5-4.5-5.3" />
+        </svg>
+      );
+    case 'shifts':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+    case 'expenses':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M4 6h16v12H4z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      );
+    case 'reports':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M4 19h16M7 16V9M12 16V5M17 16v-4" />
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" />
+        </svg>
+      );
+  }
+}
+
 export function App() {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
@@ -171,83 +260,85 @@ export function App() {
   }
 
   return (
-    <div class="app-frame">
-      <div class="pill-nav-wrapper">
-        <header class="pill-nav" aria-label="Main navigation">
-          <div class="pill-brand">
-            <span class="brand-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <div class="dashboard-layout">
+      {/* Mobile compact header */}
+      <header class="mobile-topbar">
+        <div class="sidebar-brand-row">
+          <span class="brand-emblem" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="9" width="3" height="6" rx="1" fill="#10b981" />
+              <rect x="19" y="9" width="3" height="6" rx="1" fill="#10b981" />
+              <rect x="5" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
+              <rect x="16" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
+              <rect x="8" y="10.5" width="8" height="3" rx="1" fill="#0f172a" />
+            </svg>
+          </span>
+          <strong>{STRINGS.appName}</strong>
+        </div>
+        <button
+          type="button"
+          class="hamburger-btn"
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          {mobileMenuOpen ? '✕' : '☰'}
+        </button>
+      </header>
+
+      {/* Left Sidebar Rail (desktop sticky, mobile collapsible) */}
+      <aside
+        class={`sidebar-rail ${mobileMenuOpen ? 'sidebar-rail-open' : ''}`}
+        aria-label="Main navigation"
+      >
+        <div class="sidebar-brand-card">
+          <div class="sidebar-brand-row">
+            <span class="brand-emblem" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
                 <rect x="2" y="9" width="3" height="6" rx="1" fill="#10b981" />
                 <rect x="19" y="9" width="3" height="6" rx="1" fill="#10b981" />
-                <rect x="5" y="6" width="3" height="12" rx="1.5" fill="#f8fafc" />
-                <rect x="16" y="6" width="3" height="12" rx="1.5" fill="#f8fafc" />
-                <rect x="8" y="10.5" width="8" height="3" rx="1" fill="#94a3b8" />
+                <rect x="5" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
+                <rect x="16" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
+                <rect x="8" y="10.5" width="8" height="3" rx="1" fill="#0f172a" />
               </svg>
             </span>
-            <strong class="brand">{STRINGS.appName}</strong>
-            <span class="status-dot" title={STRINGS.offlineBadge} aria-hidden="true" />
-          </div>
-
-          <nav class="pill-links" aria-label="Primary">
-            {visibleTabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                class={`pill-link ${activeTab === t.id ? 'pill-link-active' : ''}`}
-                aria-current={activeTab === t.id ? 'page' : undefined}
-                onClick={() => selectTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-
-          <div class="pill-actions">
-            <span class="user-pill" title={STRINGS.roles[currentUser.role]}>
-              {currentUser.name}
-            </span>
-            <button type="button" class="btn btn-accent pill-cta" onClick={handleLogout}>
-              {STRINGS.logout}
-            </button>
-            <button
-              type="button"
-              class="hamburger-btn"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((open) => !open)}
-            >
-              <span class="hamburger-icon" aria-hidden="true">
-                {mobileMenuOpen ? '✕' : '☰'}
-              </span>
-            </button>
-          </div>
-        </header>
-
-        {mobileMenuOpen && (
-          <nav class="mobile-drawer" aria-label="Mobile navigation">
-            {visibleTabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                class={`mobile-drawer-link ${activeTab === t.id ? 'mobile-drawer-link-active' : ''}`}
-                onClick={() => selectTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-            <div class="mobile-drawer-footer">
-              <span class="muted">
-                {currentUser.name} · {STRINGS.roles[currentUser.role]}
-              </span>
-              <button type="button" class="btn btn-accent" onClick={handleLogout}>
-                {STRINGS.logout}
-              </button>
+            <div>
+              <div class="sidebar-brand-title">{STRINGS.appName}</div>
+              <div class="sidebar-brand-sub">
+                <span class="status-dot" aria-hidden="true" /> {STRINGS.offlineBadge}
+              </div>
             </div>
-          </nav>
-        )}
-      </div>
+          </div>
+          <div class="sidebar-user-chip">
+            <strong>{currentUser.name}</strong>
+            <span>{STRINGS.roles[currentUser.role]}</span>
+          </div>
+        </div>
 
-      <main class="shell">
+        <nav class="sidebar-nav" aria-label="Primary">
+          {visibleTabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              class={`sidebar-nav-btn ${activeTab === t.id ? 'sidebar-nav-btn-active' : ''}`}
+              aria-current={activeTab === t.id ? 'page' : undefined}
+              onClick={() => selectTab(t.id)}
+            >
+              <NavIcon tab={t.id} />
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div class="sidebar-footer">
+          <button type="button" class="btn btn-danger sidebar-logout-btn" onClick={handleLogout}>
+            {STRINGS.logout}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Canvas */}
+      <main class="workspace-main">
         {activeTab === 'counter' ? (
           <CounterScreen
             currentUser={currentUser}
@@ -278,7 +369,7 @@ export function App() {
             onProductsChanged={upsertProduct}
             onUsersChanged={upsertUser}
           />
-        ) : activeTab === 'members' ? (
+        ) : (
           <MembersScreen
             currentUser={currentUser}
             settings={settings}
@@ -288,12 +379,6 @@ export function App() {
             onMemberSaved={upsertMember}
             onMembersImported={appendImportedMembers}
           />
-        ) : (
-          <section class="card stack">
-            <h1>{STRINGS.nav[activeTab]}</h1>
-            <p class="muted">{STRINGS.placeholders[`${activeTab}Desc`]}</p>
-            <p>{STRINGS.placeholders.comingInPhase}</p>
-          </section>
         )}
       </main>
     </div>
