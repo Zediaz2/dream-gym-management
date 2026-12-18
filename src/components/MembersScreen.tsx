@@ -30,7 +30,7 @@ import {
   parsePesosToCentavos,
   toManilaDateString,
 } from '../utils/format';
-import { DonutChart } from './Charts';
+import { ArcGauge, DonutChart } from './Charts';
 
 interface MembersScreenProps {
   currentUser: User;
@@ -255,49 +255,101 @@ export function MembersScreen({
     expired: STRINGS.members.statusExpired,
   };
 
+  const activePct =
+    statusCounts.total > 0
+      ? Math.round(((statusCounts.active + statusCounts.expiring) / statusCounts.total) * 100)
+      : 100;
+
   return (
     <div class="stack">
-      {/* Row 1: Top banner */}
-      <header class="bento-banner">
-        <div>
-          <h1>{STRINGS.members.title}</h1>
-          <span class="muted">
-            {statusCounts.total} total members · Instant check-in & monthly renewals
-          </span>
+      {/* Reference Hero Row */}
+      <section class="hero-row">
+        <div class="hero-violet-card">
+          <div class="stack">
+            <span class="hero-pill-tag">● Member Directory</span>
+            <h2 class="hero-big-title">{statusCounts.total} Registered Members</h2>
+            <p class="muted">
+              Search by name or phone number, check in active members in 1 tap, or renew expired
+              plans.
+            </p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-white btn-pill" onClick={openAddForm}>
+              {STRINGS.members.addMemberBtn}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-light btn-pill"
+              onClick={() => {
+                setShowCsv((v) => !v);
+                setShowForm(false);
+              }}
+            >
+              {STRINGS.members.importCsvBtn}
+            </button>
+          </div>
         </div>
-        <div class="btn-group">
-          <button type="button" class="btn btn-primary" onClick={openAddForm}>
-            {STRINGS.members.addMemberBtn}
-          </button>
-          <button
-            type="button"
-            class="btn"
-            onClick={() => {
-              setShowCsv((v) => !v);
-              setShowForm(false);
-            }}
-          >
-            {STRINGS.members.importCsvBtn}
-          </button>
-        </div>
-      </header>
 
-      {/* Row 2: 3 equal Bento KPI cards */}
-      <section class="bento-kpi-row" aria-label="Member summary">
-        <div class="kpi-card">
-          <div class="kpi-label">{STRINGS.members.statusActive}</div>
-          <div class="kpi-value">{statusCounts.active}</div>
-          <span class="muted">Eligible for 1-tap check-in</span>
+        <div class="hero-dark-card">
+          <div class="list-row-plain">
+            <strong>Active Rate</strong>
+            <span class="muted">{today}</span>
+          </div>
+          <ArcGauge
+            percent={activePct}
+            valueText={`${activePct}%`}
+            subText={`${statusCounts.active + statusCounts.expiring} of ${statusCounts.total} active`}
+          />
+          <div class="hero-dark-metrics">
+            <div>
+              <strong>{statusCounts.active}</strong>
+              <span>Active</span>
+            </div>
+            <div>
+              <strong>{statusCounts.expiring}</strong>
+              <span>Expiring</span>
+            </div>
+            <div>
+              <strong>{statusCounts.expired}</strong>
+              <span>Expired</span>
+            </div>
+          </div>
         </div>
-        <div class="kpi-card kpi-card-amber">
-          <div class="kpi-label">{STRINGS.members.statusExpiring}</div>
-          <div class="kpi-value">{statusCounts.expiring}</div>
-          <span class="muted">Within {settings.expiringSoonDays} days of expiry</span>
+      </section>
+
+      {/* Reference 4-card Mini KPI Strip */}
+      <section class="mini-kpi-grid" aria-label="Member summary">
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">M</span>
+            <span class="mini-kpi-badge">Total</span>
+          </div>
+          <div class="mini-kpi-val">{statusCounts.total}</div>
+          <span class="muted">Registered members</span>
         </div>
-        <div class="kpi-card kpi-card-dark">
-          <div class="kpi-label">{STRINGS.members.statusExpired}</div>
-          <div class="kpi-value">{statusCounts.expired}</div>
-          <span class="muted">Blocked until renewed or walk-in</span>
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">✓</span>
+            <span class="mini-kpi-badge">OK</span>
+          </div>
+          <div class="mini-kpi-val">{statusCounts.active}</div>
+          <span class="muted">Active plans</span>
+        </div>
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">!</span>
+            <span class="mini-kpi-badge">{settings.expiringSoonDays}d</span>
+          </div>
+          <div class="mini-kpi-val">{statusCounts.expiring}</div>
+          <span class="muted">Expiring soon</span>
+        </div>
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">×</span>
+            <span class="mini-kpi-badge">Blocked</span>
+          </div>
+          <div class="mini-kpi-val">{statusCounts.expired}</div>
+          <span class="muted">Need renewal</span>
         </div>
       </section>
 
@@ -421,25 +473,25 @@ export function MembersScreen({
 
         <div class="stack">
           <section class="card stack">
-            <h2>Membership Health</h2>
+            <h2>Membership Mix</h2>
             <DonutChart
               centerLabel={statusCounts.total}
-              centerSublabel="Members"
+              centerSublabel="members"
               segments={[
                 {
                   label: STRINGS.members.statusActive,
                   value: statusCounts.active,
-                  color: '#10b981',
+                  color: '#635bff',
                 },
                 {
                   label: STRINGS.members.statusExpiring,
                   value: statusCounts.expiring,
-                  color: '#f59e0b',
+                  color: '#c7c2ff',
                 },
                 {
                   label: STRINGS.members.statusExpired,
                   value: statusCounts.expired,
-                  color: '#ef4444',
+                  color: '#111216',
                 },
               ]}
             />

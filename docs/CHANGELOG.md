@@ -15,6 +15,18 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Reference-matched Charcoal, White & Electric Violet design system
+- Phase / tasks: P5 / P5-6c (copied reference aesthetic consistently across all 6 screens)
+- What changed:
+  - Replaced mixed accent colors with a single cohesive palette matching the reference: `#f4f5f9` canvas, `#ffffff` 22px-rounded cards, `#111216` Charcoal rail & dark gauge cards, `#635bff` Electric Violet primary accent, and `#eeecff` soft lavender badges.
+  - Built narrow floating dark left icon rail (`88px` desktop, 3-column mobile drawer) with `DG` emblem, active Violet pill, and bottom avatar/logout (`src/app.tsx`, `src/styles.css`).
+  - Added unified `top-header-bar` across all 6 screens and standardized every page on the Hero Row (Violet hero + Charcoal `ArcGauge`), 4-card Mini KPI Strip, and 2-column Bento grid.
+  - Fixed DonutChart label clipping and 1-day bar width stretching (`PillBarChart` with capsule background tracks and dark peak-value badge in `src/components/Charts.tsx`).
+- Files touched: `src/app.tsx`, `src/styles.css`, `src/components/Charts.tsx`, `src/components/CounterScreen.tsx`, `src/components/MembersScreen.tsx`, `src/components/ShiftsScreen.tsx`, `src/components/ExpensesScreen.tsx`, `src/components/ReportsScreen.tsx`, `src/components/SettingsScreen.tsx`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (30.86 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-19] Bento Dashboard Layout & Left Sidebar Rail
 - Phase / tasks: P5 / P5-6b (user-requested wireframe layout)
 - What changed:

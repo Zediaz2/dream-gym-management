@@ -42,6 +42,54 @@ export function SplitBar({ segments }: { segments: SplitSegment[] }) {
   );
 }
 
+/**
+ * Semi-circular arc gauge matching the dark "Monthly goal" card in the reference UI.
+ */
+export function ArcGauge({
+  percent,
+  valueText,
+  subText,
+}: {
+  percent: number;
+  valueText: string;
+  subText: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, percent));
+  const r = 46;
+  const cx = 60;
+  const cy = 58;
+  const arcLen = Math.PI * r;
+  const dash = (clamped / 100) * arcLen;
+
+  return (
+    <div class="gauge-wrap">
+      <svg viewBox="0 0 120 72" class="gauge-svg" role="img" aria-label={`${valueText} ${subText}`}>
+        <path
+          d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+          fill="none"
+          stroke="rgba(255,255,255,0.14)"
+          strokeWidth="10"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+          fill="none"
+          stroke="#635bff"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${arcLen}`}
+        />
+        <text x={cx} y="49" textAnchor="middle" fontSize="20" fontWeight="800" fill="#ffffff">
+          {valueText}
+        </text>
+        <text x={cx} y="63" textAnchor="middle" fontSize="7.5" fontWeight="500" fill="#9ca3af">
+          {subText}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 export interface BarDatum {
   label: string;
   value: number;
@@ -49,9 +97,12 @@ export interface BarDatum {
   highlight?: boolean;
 }
 
-export function VerticalBarChart({
+/**
+ * Capsule pill vertical bar chart matching "Weekly attendance" in the reference UI.
+ */
+export function PillBarChart({
   data,
-  height = 150,
+  height = 176,
   emptyText = 'No data yet',
 }: {
   data: BarDatum[];
@@ -63,49 +114,59 @@ export function VerticalBarChart({
   }
 
   const maxVal = Math.max(1, ...data.map((d) => d.value));
-  const width = Math.max(320, data.length * 46);
-  const padTop = 22;
+  const minSlots = Math.max(7, data.length);
+  const width = Math.max(360, minSlots * 50);
+  const padTop = 30;
   const padBottom = 26;
   const plotHeight = height - padTop - padBottom;
-  const slotWidth = width / data.length;
-  const barWidth = Math.min(28, slotWidth * 0.58);
+  const slotWidth = width / minSlots;
+  const barWidth = 22;
 
   return (
     <div class="chart-scroll">
       <svg viewBox={`0 0 ${width} ${height}`} class="chart-svg" role="img" aria-label="Bar chart">
-        <line
-          x1="0"
-          y1={padTop + plotHeight}
-          x2={width}
-          y2={padTop + plotHeight}
-          stroke="#e2e8f0"
-          strokeWidth="1.5"
-        />
-        <line
-          x1="0"
-          y1={padTop + plotHeight / 2}
-          x2={width}
-          y2={padTop + plotHeight / 2}
-          stroke="#f1f5f9"
-          strokeDasharray="4 4"
-          strokeWidth="1"
-        />
         {data.map((d, i) => {
-          const barH = Math.max(d.value > 0 ? 4 : 0, (d.value / maxVal) * plotHeight);
           const x = i * slotWidth + (slotWidth - barWidth) / 2;
+          const barH = d.value > 0 ? Math.max(10, (d.value / maxVal) * plotHeight) : 0;
           const y = padTop + plotHeight - barH;
-          const fill = d.highlight ? '#f59e0b' : '#10b981';
+          const fill = d.highlight ? '#635bff' : '#9b95ff';
+          const bgCapH = Math.max(barH + 18, plotHeight * 0.68);
+          const bgCapY = padTop + plotHeight - bgCapH;
+
           return (
             <g key={d.label}>
-              <rect x={x} y={y} width={barWidth} height={barH} rx="6" fill={fill} />
-              {d.value > 0 && (
+              <rect x={x} y={bgCapY} width={barWidth} height={bgCapH} rx="8" fill="#f0efff" />
+              {barH > 0 && <rect x={x} y={y} width={barWidth} height={barH} rx="8" fill={fill} />}
+              {d.highlight && d.value > 0 && (
+                <g>
+                  <rect
+                    x={x + barWidth / 2 - 20}
+                    y={Math.max(2, y - 24)}
+                    width="40"
+                    height="18"
+                    rx="9"
+                    fill="#111216"
+                  />
+                  <text
+                    x={x + barWidth / 2}
+                    y={Math.max(14, y - 12)}
+                    textAnchor="middle"
+                    fontSize="9"
+                    fontWeight="700"
+                    fill="#ffffff"
+                  >
+                    {d.valueLabel ?? d.value}
+                  </text>
+                </g>
+              )}
+              {!d.highlight && d.value > 0 && (
                 <text
                   x={x + barWidth / 2}
                   y={y - 6}
                   textAnchor="middle"
-                  fontSize="10"
+                  fontSize="9.5"
                   fontWeight="700"
-                  fill="#334155"
+                  fill="#64748b"
                 >
                   {d.valueLabel ?? d.value}
                 </text>
@@ -114,9 +175,9 @@ export function VerticalBarChart({
                 x={x + barWidth / 2}
                 y={height - 6}
                 textAnchor="middle"
-                fontSize="10"
-                fontWeight="600"
-                fill="#64748b"
+                fontSize="10.5"
+                fontWeight={d.highlight ? '700' : '500'}
+                fill={d.highlight ? '#111216' : '#6b7280'}
               >
                 {d.label}
               </text>
@@ -134,6 +195,9 @@ export interface DonutSegment {
   color: string;
 }
 
+/**
+ * Clean centered donut chart matching "Membership mix" in the reference UI.
+ */
 export function DonutChart({
   segments,
   centerLabel,
@@ -144,51 +208,60 @@ export function DonutChart({
   centerSublabel: string;
 }) {
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
-  const radius = 38;
+  const radius = 44;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
 
   return (
-    <div class="donut-wrap">
-      <svg viewBox="0 0 100 100" class="donut-svg" role="img" aria-label={centerSublabel}>
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="12" />
-        {total > 0 &&
-          segments
-            .filter((s) => s.value > 0)
-            .map((s) => {
-              const dash = (s.value / total) * circumference;
-              const currentOffset = offset;
-              offset += dash;
-              return (
-                <circle
-                  key={s.label}
-                  cx="50"
-                  cy="50"
-                  r={radius}
-                  fill="none"
-                  stroke={s.color}
-                  strokeWidth="12"
-                  strokeDasharray={`${dash} ${circumference - dash}`}
-                  strokeDashoffset={-currentOffset}
-                  transform="rotate(-90 50 50)"
-                />
-              );
-            })}
-        <text x="50" y="48" textAnchor="middle" fontSize="16" fontWeight="800" fill="#0f172a">
-          {centerLabel}
-        </text>
-        <text x="50" y="62" textAnchor="middle" fontSize="8" fontWeight="600" fill="#64748b">
-          {centerSublabel}
-        </text>
-      </svg>
-      <div class="donut-legend">
-        {segments.map((s) => (
-          <div key={s.label} class="chart-legend-item">
-            <span class="chart-dot" style={{ backgroundColor: s.color }} />
-            <span>{s.label}:</span>
-            <strong>{s.value}</strong>
-          </div>
-        ))}
+    <div class="donut-stack">
+      <div class="donut-center-wrap">
+        <svg viewBox="0 0 120 120" class="donut-svg" role="img" aria-label={centerSublabel}>
+          <circle cx="60" cy="60" r={radius} fill="none" stroke="#edeaff" strokeWidth="14" />
+          {total > 0 &&
+            segments
+              .filter((s) => s.value > 0)
+              .map((s) => {
+                const dash = (s.value / total) * circumference;
+                const currentOffset = offset;
+                offset += dash;
+                return (
+                  <circle
+                    key={s.label}
+                    cx="60"
+                    cy="60"
+                    r={radius}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth="14"
+                    strokeDasharray={`${dash} ${circumference - dash}`}
+                    strokeDashoffset={-currentOffset}
+                    transform="rotate(-90 60 60)"
+                  />
+                );
+              })}
+          <text x="60" y="57" textAnchor="middle" fontSize="20" fontWeight="800" fill="#111216">
+            {centerLabel}
+          </text>
+          <text x="60" y="72" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#6b7280">
+            {centerSublabel}
+          </text>
+        </svg>
+      </div>
+      <div class="donut-legend-list">
+        {segments.map((s) => {
+          const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
+          return (
+            <div key={s.label} class="donut-legend-row">
+              <span class="chart-legend-item">
+                <span class="chart-dot" style={{ backgroundColor: s.color }} />
+                <span>{s.label}</span>
+              </span>
+              <strong>
+                {s.value} <span class="muted">({pct}%)</span>
+              </strong>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -209,56 +282,23 @@ export function HorizontalRankBars({
       {rows.map((r, idx) => (
         <div key={r.label} class="rank-row">
           <div class="list-row-plain">
-            <span>
-              <strong class="rank-idx">#{idx + 1}</strong> {r.label}
+            <span class="rank-label-row">
+              <span class="rank-badge">{String(idx + 1).padStart(2, '0')}</span>
+              <strong>{r.label}</strong>
             </span>
-            <strong>{r.rightLabel}</strong>
+            <span class="muted">{r.rightLabel}</span>
           </div>
           <div class="rank-track">
             <div
               class="rank-fill"
               style={{
-                width: `${Math.max(4, (r.value / max) * 100)}%`,
-                backgroundColor: idx === 0 ? '#f59e0b' : '#10b981',
+                width: `${Math.max(6, (r.value / max) * 100)}%`,
+                backgroundColor: idx === 0 ? '#635bff' : '#a5a0ff',
               }}
             />
           </div>
         </div>
       ))}
     </div>
-  );
-}
-
-export function Sparkline({ values, color = '#10b981' }: { values: number[]; color?: string }) {
-  const safe = values.length >= 2 ? values : [0, ...(values.length === 1 ? values : [0])];
-  const max = Math.max(1, ...safe);
-  const min = Math.min(0, ...safe);
-  const range = Math.max(1, max - min);
-  const width = 120;
-  const height = 34;
-  const pad = 3;
-
-  const points = safe
-    .map((v, i) => {
-      const x = (i / (safe.length - 1)) * (width - pad * 2) + pad;
-      const y = height - pad - ((v - min) / range) * (height - pad * 2);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-
-  const areaPoints = `${pad},${height} ${points} ${width - pad},${height}`;
-
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} class="sparkline-svg" aria-hidden="true">
-      <polygon points={areaPoints} fill={color} fillOpacity="0.18" />
-      <polyline
-        points={points}
-        fill="none"
-        stroke={color}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

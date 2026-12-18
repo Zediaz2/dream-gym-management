@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hasPermission } from '../auth/permissions';
 import { expensesRepo } from '../db/repositories';
 import { STRINGS } from '../i18n/strings';
 import { recordExpense, voidExpense } from '../services/expenses';
 import type { Expense, ExpenseCategory, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
+import { HorizontalRankBars } from './Charts';
 
 interface ExpensesScreenProps {
   currentUser: User;
@@ -37,6 +38,27 @@ export function ExpensesScreen({ currentUser, openShiftRecord }: ExpensesScreenP
   useEffect(() => {
     refresh().catch(console.error);
   }, []);
+
+  const activeExpenses = useMemo(() => expenses.filter((e) => !e.voided), [expenses]);
+
+  const totalCentavos = useMemo(
+    () => activeExpenses.reduce((sum, e) => sum + e.amountCentavos, 0),
+    [activeExpenses],
+  );
+
+  const byCategoryRows = useMemo(() => {
+    const map = new Map<ExpenseCategory, number>();
+    for (const e of activeExpenses) {
+      map.set(e.category, (map.get(e.category) ?? 0) + e.amountCentavos);
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([cat, amt]) => ({
+        label: STRINGS.expenses.categories[cat],
+        value: amt,
+        rightLabel: formatCentavos(amt),
+      }));
+  }, [activeExpenses]);
 
   if (!hasPermission(currentUser.role, 'record_expense')) {
     return (
@@ -90,91 +112,108 @@ export function ExpensesScreen({ currentUser, openShiftRecord }: ExpensesScreenP
 
   return (
     <div class="stack">
-      <section class="card stack">
-        <h1>{STRINGS.expenses.title}</h1>
-        {notice && <p class="alert-success">{notice}</p>}
-        {error && <p class="alert-error">{error}</p>}
+      {notice && <p class="alert-success">{notice}</p>}
+      {error && <p class="alert-error">{error}</p>}
 
-        <form onSubmit={handleSubmit} class="stack">
-          <div class="grid-2">
-            <label class="field">
-              <span>{STRINGS.expenses.categoryLabel}</span>
-              <select
-                value={category}
-                onChange={(e) =>
-                  setCategory((e.target as HTMLSelectElement).value as ExpenseCategory)
-                }
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {STRINGS.expenses.categories[c]}
-                  </option>
+      <div class="bento-split">
+        <div class="stack">
+          <section class="card stack">
+            <h2>Record New Expense</h2>
+            <form onSubmit={handleSubmit} class="stack">
+              <div class="grid-2">
+                <label class="field">
+                  <span>{STRINGS.expenses.categoryLabel}</span>
+                  <select
+                    value={category}
+                    onChange={(e) =>
+                      setCategory((e.target as HTMLSelectElement).value as ExpenseCategory)
+                    }
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {STRINGS.expenses.categories[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label class="field">
+                  <span>{STRINGS.expenses.amountLabel}</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    required
+                    value={amountPesos}
+                    onInput={(e) => setAmountPesos((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+              </div>
+              <label class="field">
+                <span>{STRINGS.expenses.descriptionLabel}</span>
+                <input
+                  type="text"
+                  required
+                  placeholder={STRINGS.expenses.descriptionPlaceholder}
+                  value={description}
+                  onInput={(e) => setDescription((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <label class="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={paidFromTill}
+                  onChange={(e) => setPaidFromTill((e.target as HTMLInputElement).checked)}
+                />
+                <span>{STRINGS.expenses.paidFromTillLabel}</span>
+              </label>
+              <button type="submit" class="btn btn-primary btn-lg btn-pill">
+                {STRINGS.expenses.saveBtn}
+              </button>
+            </form>
+          </section>
+
+          <section class="card stack">
+            <h2>{STRINGS.expenses.recentHeading}</h2>
+            {expenses.length === 0 ? (
+              <p class="muted">{STRINGS.expenses.noExpenses}</p>
+            ) : (
+              <ul class="list">
+                {expenses.slice(0, 30).map((exp) => (
+                  <li key={exp.id} class="list-row">
+                    <div>
+                      <strong>{exp.description}</strong> — {formatCentavos(exp.amountCentavos)}
+                      <span class="muted">
+                        {' '}
+                        ({STRINGS.expenses.categories[exp.category]}
+                        {exp.paidFromTill ? ' · Till' : ''})
+                      </span>
+                      {exp.voided && <span class="status-pill status-expired"> VOIDED</span>}
+                      <div class="muted">{formatManilaDateTime(exp.createdAt)}</div>
+                    </div>
+                    {canVoid && !exp.voided && (
+                      <button type="button" class="btn btn-sm" onClick={() => handleVoid(exp)}>
+                        Void
+                      </button>
+                    )}
+                  </li>
                 ))}
-              </select>
-            </label>
-            <label class="field">
-              <span>{STRINGS.expenses.amountLabel}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                required
-                value={amountPesos}
-                onInput={(e) => setAmountPesos((e.target as HTMLInputElement).value)}
-              />
-            </label>
-          </div>
-          <label class="field">
-            <span>{STRINGS.expenses.descriptionLabel}</span>
-            <input
-              type="text"
-              required
-              placeholder={STRINGS.expenses.descriptionPlaceholder}
-              value={description}
-              onInput={(e) => setDescription((e.target as HTMLInputElement).value)}
-            />
-          </label>
-          <label class="checkbox-row">
-            <input
-              type="checkbox"
-              checked={paidFromTill}
-              onChange={(e) => setPaidFromTill((e.target as HTMLInputElement).checked)}
-            />
-            <span>{STRINGS.expenses.paidFromTillLabel}</span>
-          </label>
-          <button type="submit" class="btn btn-primary btn-lg">
-            {STRINGS.expenses.saveBtn}
-          </button>
-        </form>
-      </section>
+              </ul>
+            )}
+          </section>
+        </div>
 
-      <section class="card stack">
-        <h2>{STRINGS.expenses.recentHeading}</h2>
-        {expenses.length === 0 ? (
-          <p class="muted">{STRINGS.expenses.noExpenses}</p>
-        ) : (
-          <ul class="list">
-            {expenses.slice(0, 30).map((exp) => (
-              <li key={exp.id} class="list-row">
-                <div>
-                  <strong>{exp.description}</strong> — {formatCentavos(exp.amountCentavos)}
-                  <span class="muted">
-                    {' '}
-                    ({STRINGS.expenses.categories[exp.category]}
-                    {exp.paidFromTill ? ' · Till' : ''})
-                  </span>
-                  {exp.voided && <span class="status-pill status-expired"> VOIDED</span>}
-                  <div class="muted">{formatManilaDateTime(exp.createdAt)}</div>
-                </div>
-                {canVoid && !exp.voided && (
-                  <button type="button" class="btn" onClick={() => handleVoid(exp)}>
-                    Void
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <div class="stack">
+          <section class="card-charcoal stack">
+            <span class="hero-pill-tag">Total Recorded</span>
+            <h2 class="hero-big-title">{formatCentavos(totalCentavos)}</h2>
+            <p class="muted">{activeExpenses.length} active expense entries</p>
+          </section>
+
+          <section class="card stack">
+            <h2>By Category</h2>
+            <HorizontalRankBars rows={byCategoryRows} emptyText="No expenses recorded yet." />
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

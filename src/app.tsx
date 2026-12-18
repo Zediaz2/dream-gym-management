@@ -25,6 +25,7 @@ import {
   type Shift,
   type User,
 } from './types/schema';
+import { toManilaDateString } from './utils/format';
 
 type Tab = 'counter' | 'members' | 'shifts' | 'expenses' | 'reports' | 'settings';
 
@@ -35,78 +36,79 @@ function NavIcon({ tab }: { tab: Tab }) {
     case 'counter':
       return (
         <svg
-          width="18"
-          height="18"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
         >
-          <rect x="3" y="4" width="18" height="14" rx="2" />
-          <path d="M7 15h4M15 15h2M3 10h18" />
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+          <path d="M9 20v-6h6v6" />
         </svg>
       );
     case 'members':
       return (
         <svg
-          width="18"
-          height="18"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
         >
-          <circle cx="9" cy="8" r="4" />
-          <path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6" />
-          <path d="M17 11a3 3 0 1 0 0-6M22 20c0-2.5-1.8-4.5-4.5-5.3" />
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" />
+          <path d="M16.5 11a3 3 0 1 0 0-6M21.5 19.5c0-2.3-1.6-4.2-4-5" />
         </svg>
       );
     case 'shifts':
       return (
         <svg
-          width="18"
-          height="18"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
         >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
+          <rect x="3" y="4" width="18" height="17" rx="3" />
+          <path d="M8 2v4M16 2v4M3 10h18" />
         </svg>
       );
     case 'expenses':
       return (
         <svg
-          width="18"
-          height="18"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
         >
-          <path d="M4 6h16v12H4z" />
-          <circle cx="12" cy="12" r="3" />
+          <path d="M4 7h16v10H4z" />
+          <circle cx="12" cy="12" r="2.5" />
         </svg>
       );
     case 'reports':
       return (
         <svg
-          width="18"
-          height="18"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
         >
-          <path d="M4 19h16M7 16V9M12 16V5M17 16v-4" />
+          <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />
         </svg>
       );
     case 'settings':
       return (
         <svg
-          width="18"
-          height="18"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -253,25 +255,29 @@ export function App() {
   ];
 
   const visibleTabs = tabs.filter((t) => t.visible);
+  const today = toManilaDateString();
 
   function selectTab(tabId: Tab) {
     setActiveTab(tabId);
     setMobileMenuOpen(false);
   }
 
+  const pageTitle: Record<Tab, string> = {
+    counter: `Good day, ${currentUser.name.split(' ')[0]}`,
+    members: STRINGS.members.title,
+    shifts: STRINGS.shifts.title,
+    expenses: STRINGS.expenses.title,
+    reports: STRINGS.reports.title,
+    settings: STRINGS.settings.title,
+  };
+
   return (
-    <div class="dashboard-layout">
+    <div class="app-shell">
       {/* Mobile compact header */}
       <header class="mobile-topbar">
-        <div class="sidebar-brand-row">
-          <span class="brand-emblem" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <rect x="2" y="9" width="3" height="6" rx="1" fill="#10b981" />
-              <rect x="19" y="9" width="3" height="6" rx="1" fill="#10b981" />
-              <rect x="5" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
-              <rect x="16" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
-              <rect x="8" y="10.5" width="8" height="3" rx="1" fill="#0f172a" />
-            </svg>
+        <div class="mobile-brand">
+          <span class="rail-logo-sm" aria-hidden="true">
+            DG
           </span>
           <strong>{STRINGS.appName}</strong>
         </div>
@@ -286,101 +292,141 @@ export function App() {
         </button>
       </header>
 
-      {/* Left Sidebar Rail (desktop sticky, mobile collapsible) */}
+      {/* Narrow Charcoal Left Rail matching reference */}
       <aside
-        class={`sidebar-rail ${mobileMenuOpen ? 'sidebar-rail-open' : ''}`}
+        class={`left-rail ${mobileMenuOpen ? 'left-rail-open' : ''}`}
         aria-label="Main navigation"
       >
-        <div class="sidebar-brand-card">
-          <div class="sidebar-brand-row">
-            <span class="brand-emblem" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <rect x="2" y="9" width="3" height="6" rx="1" fill="#10b981" />
-                <rect x="19" y="9" width="3" height="6" rx="1" fill="#10b981" />
-                <rect x="5" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
-                <rect x="16" y="6" width="3" height="12" rx="1.5" fill="#0f172a" />
-                <rect x="8" y="10.5" width="8" height="3" rx="1" fill="#0f172a" />
-              </svg>
-            </span>
-            <div>
-              <div class="sidebar-brand-title">{STRINGS.appName}</div>
-              <div class="sidebar-brand-sub">
-                <span class="status-dot" aria-hidden="true" /> {STRINGS.offlineBadge}
-              </div>
-            </div>
-          </div>
-          <div class="sidebar-user-chip">
-            <strong>{currentUser.name}</strong>
-            <span>{STRINGS.roles[currentUser.role]}</span>
-          </div>
+        <div class="rail-logo" title={`${STRINGS.appName} — ${STRINGS.offlineBadge}`}>
+          DG
         </div>
 
-        <nav class="sidebar-nav" aria-label="Primary">
+        <nav class="rail-nav" aria-label="Primary">
           {visibleTabs.map((t) => (
             <button
               key={t.id}
               type="button"
-              class={`sidebar-nav-btn ${activeTab === t.id ? 'sidebar-nav-btn-active' : ''}`}
+              class={`rail-btn ${activeTab === t.id ? 'rail-btn-active' : ''}`}
               aria-current={activeTab === t.id ? 'page' : undefined}
+              title={t.label}
               onClick={() => selectTab(t.id)}
             >
               <NavIcon tab={t.id} />
-              <span>{t.label}</span>
+              <span class="rail-btn-label">{t.label}</span>
             </button>
           ))}
         </nav>
 
-        <div class="sidebar-footer">
-          <button type="button" class="btn btn-danger sidebar-logout-btn" onClick={handleLogout}>
-            {STRINGS.logout}
+        <div class="rail-footer">
+          <div
+            class="rail-avatar"
+            title={`${currentUser.name} (${STRINGS.roles[currentUser.role]})`}
+          >
+            {currentUser.name.slice(0, 2).toUpperCase()}
+          </div>
+          <button
+            type="button"
+            class="rail-logout-btn"
+            title={STRINGS.logout}
+            onClick={handleLogout}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span class="rail-btn-label">Out</span>
           </button>
         </div>
       </aside>
 
-      {/* Main Content Canvas */}
-      <main class="workspace-main">
-        {activeTab === 'counter' ? (
-          <CounterScreen
-            currentUser={currentUser}
-            settings={settings}
-            products={products}
-            openShiftRecord={openShiftRecord}
-            onGoToShifts={() => selectTab('shifts')}
-          />
-        ) : activeTab === 'shifts' ? (
-          <ShiftsScreen
-            currentUser={currentUser}
-            settings={settings}
-            users={users}
-            openShiftRecord={openShiftRecord}
-            onShiftChanged={setOpenShiftRecord}
-          />
-        ) : activeTab === 'expenses' ? (
-          <ExpensesScreen currentUser={currentUser} openShiftRecord={openShiftRecord} />
-        ) : activeTab === 'reports' ? (
-          <ReportsScreen currentUser={currentUser} settings={settings} />
-        ) : activeTab === 'settings' ? (
-          <SettingsScreen
-            currentUser={currentUser}
-            settings={settings}
-            products={products}
-            users={users}
-            onSettingsChanged={setSettings}
-            onProductsChanged={upsertProduct}
-            onUsersChanged={upsertUser}
-          />
-        ) : (
-          <MembersScreen
-            currentUser={currentUser}
-            settings={settings}
-            members={members}
-            openShiftRecord={openShiftRecord}
-            onGoToShifts={() => selectTab('shifts')}
-            onMemberSaved={upsertMember}
-            onMembersImported={appendImportedMembers}
-          />
-        )}
-      </main>
+      {/* Consistent Main Canvas + Unified Header Bar */}
+      <div class="workspace-canvas">
+        <header class="top-header-bar">
+          <div>
+            <h1>{pageTitle[activeTab]}</h1>
+            <p class="muted">
+              {today} (Manila) · {currentUser.name} ({STRINGS.roles[currentUser.role]}) ·{' '}
+              {STRINGS.offlineBadge}
+            </p>
+          </div>
+          <div class="top-header-actions">
+            <span class={`status-pill ${openShiftRecord ? 'status-active' : 'status-expired'}`}>
+              {openShiftRecord ? 'Shift Open' : 'Shift Closed'}
+            </span>
+            {!openShiftRecord && activeTab !== 'shifts' ? (
+              <button
+                type="button"
+                class="btn btn-primary btn-pill"
+                onClick={() => selectTab('shifts')}
+              >
+                + Open Shift
+              </button>
+            ) : (
+              activeTab !== 'counter' && (
+                <button
+                  type="button"
+                  class="btn btn-primary btn-pill"
+                  onClick={() => selectTab('counter')}
+                >
+                  + Counter
+                </button>
+              )
+            )}
+          </div>
+        </header>
+
+        <main class="workspace-content">
+          {activeTab === 'counter' ? (
+            <CounterScreen
+              currentUser={currentUser}
+              settings={settings}
+              products={products}
+              openShiftRecord={openShiftRecord}
+              onGoToShifts={() => selectTab('shifts')}
+            />
+          ) : activeTab === 'shifts' ? (
+            <ShiftsScreen
+              currentUser={currentUser}
+              settings={settings}
+              users={users}
+              openShiftRecord={openShiftRecord}
+              onShiftChanged={setOpenShiftRecord}
+            />
+          ) : activeTab === 'expenses' ? (
+            <ExpensesScreen currentUser={currentUser} openShiftRecord={openShiftRecord} />
+          ) : activeTab === 'reports' ? (
+            <ReportsScreen currentUser={currentUser} settings={settings} />
+          ) : activeTab === 'settings' ? (
+            <SettingsScreen
+              currentUser={currentUser}
+              settings={settings}
+              products={products}
+              users={users}
+              onSettingsChanged={setSettings}
+              onProductsChanged={upsertProduct}
+              onUsersChanged={upsertUser}
+            />
+          ) : (
+            <MembersScreen
+              currentUser={currentUser}
+              settings={settings}
+              members={members}
+              openShiftRecord={openShiftRecord}
+              onGoToShifts={() => selectTab('shifts')}
+              onMemberSaved={upsertMember}
+              onMembersImported={appendImportedMembers}
+            />
+          )}
+        </main>
+      </div>
     </div>
   );
 }

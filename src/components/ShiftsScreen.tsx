@@ -6,7 +6,7 @@ import { STRINGS } from '../i18n/strings';
 import { closeShift, getShiftLiveTotals, openShift } from '../services/shifts';
 import type { GymSettings, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
-import { SplitBar } from './Charts';
+import { ArcGauge, SplitBar } from './Charts';
 
 interface ShiftsScreenProps {
   currentUser: User;
@@ -100,54 +100,48 @@ export function ShiftsScreen({
     }
   }
 
+  const totalShiftPayments =
+    (liveTotals?.cashSalesCentavos ?? 0) +
+    (liveTotals?.gcashTotalCentavos ?? 0) +
+    (liveTotals?.mayaTotalCentavos ?? 0);
+  const gcashSharePct =
+    totalShiftPayments > 0
+      ? Math.round(((liveTotals?.gcashTotalCentavos ?? 0) / totalShiftPayments) * 100)
+      : 0;
+
   return (
     <div class="stack">
-      {/* Row 1: Top banner */}
-      <header class="bento-banner">
-        <div>
-          <h1>{STRINGS.shifts.title}</h1>
-          <span class="muted">
-            {openShiftRecord
-              ? `${STRINGS.shifts.openedByLabel}: ${userName(openShiftRecord.openedBy)} · ${formatManilaDateTime(openShiftRecord.openedAt)}`
-              : 'No shift currently open'}
-          </span>
-        </div>
-        <span class={`status-pill ${openShiftRecord ? 'status-active' : 'status-expired'}`}>
-          {openShiftRecord ? 'Shift Active' : 'Closed'}
-        </span>
-      </header>
-
-      {/* Row 2: 3 equal Bento KPI cards when shift is open */}
-      {openShiftRecord && liveTotals && (
-        <section class="bento-kpi-row" aria-label="Live shift cash summary">
-          <div class="kpi-card kpi-card-dark">
-            <div class="kpi-label">{STRINGS.shifts.expectedCashLabel}</div>
-            <div class="kpi-value">{formatCentavos(liveTotals.expectedCashCentavos)}</div>
-            <span class="muted">
-              Start {formatCentavos(openShiftRecord.startingCashCentavos)} + Sales{' '}
-              {formatCentavos(liveTotals.cashSalesCentavos)} − Exp{' '}
-              {formatCentavos(liveTotals.cashExpensesCentavos)}
+      {/* Reference Hero Row */}
+      <section class="hero-row">
+        <div class="hero-violet-card">
+          <div class="stack">
+            <span class="hero-pill-tag">
+              {openShiftRecord ? '● Shift active' : '● Ready to open shift'}
             </span>
+            <h2 class="hero-big-title">
+              {openShiftRecord && liveTotals
+                ? `Expected Till: ${formatCentavos(liveTotals.expectedCashCentavos)}`
+                : 'Open a Shift to Start'}
+            </h2>
+            <p class="muted">
+              {openShiftRecord
+                ? `${STRINGS.shifts.openedByLabel}: ${userName(openShiftRecord.openedBy)} · ${formatManilaDateTime(openShiftRecord.openedAt)}`
+                : 'Enter starting cash in the till before recording check-ins, walk-ins, or sales.'}
+            </p>
           </div>
-          <div class="kpi-card kpi-card-blue">
-            <div class="kpi-label">{STRINGS.shifts.gcashTotalLabel}</div>
-            <div class="kpi-value">{formatCentavos(liveTotals.gcashTotalCentavos)}</div>
-            <span class="muted">Verify against GCash app</span>
-          </div>
-          <div class="kpi-card kpi-card-amber">
-            <div class="kpi-label">Payment Split</div>
+          {openShiftRecord && liveTotals && (
             <SplitBar
               segments={[
                 {
-                  label: 'Cash',
+                  label: 'Cash Sales',
                   value: liveTotals.cashSalesCentavos,
-                  color: '#10b981',
+                  color: '#ffffff',
                   displayValue: formatCentavos(liveTotals.cashSalesCentavos),
                 },
                 {
                   label: 'GCash',
                   value: liveTotals.gcashTotalCentavos,
-                  color: '#007dfe',
+                  color: '#111216',
                   displayValue: formatCentavos(liveTotals.gcashTotalCentavos),
                 },
                 ...(settings.mayaEnabled
@@ -155,21 +149,52 @@ export function ShiftsScreen({
                       {
                         label: 'Maya',
                         value: liveTotals.mayaTotalCentavos,
-                        color: '#f59e0b',
+                        color: '#c7c2ff',
                         displayValue: formatCentavos(liveTotals.mayaTotalCentavos),
                       },
                     ]
                   : []),
               ]}
             />
+          )}
+        </div>
+
+        <div class="hero-dark-card">
+          <div class="list-row-plain">
+            <strong>Shift GCash Share</strong>
+            <span class="muted">{openShiftRecord ? 'Live' : 'Closed'}</span>
           </div>
-        </section>
-      )}
+          <ArcGauge
+            percent={openShiftRecord ? gcashSharePct : 0}
+            valueText={openShiftRecord ? `${gcashSharePct}%` : 'Closed'}
+            subText={
+              openShiftRecord && liveTotals
+                ? `${formatCentavos(liveTotals.gcashTotalCentavos)} GCash`
+                : 'No open shift'
+            }
+          />
+          <div class="hero-dark-metrics">
+            <div>
+              <strong>
+                {openShiftRecord ? formatCentavos(openShiftRecord.startingCashCentavos) : '₱0'}
+              </strong>
+              <span>Start</span>
+            </div>
+            <div>
+              <strong>{formatCentavos(liveTotals?.cashSalesCentavos ?? 0)}</strong>
+              <span>Cash Sales</span>
+            </div>
+            <div>
+              <strong>{formatCentavos(liveTotals?.cashExpensesCentavos ?? 0)}</strong>
+              <span>Till Exp</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {notice && <p class="alert-success">{notice}</p>}
       {error && <p class="alert-error">{error}</p>}
 
-      {/* Row 3: Wide left Open/Close Shift + Right History */}
       <div class={canViewHistory ? 'bento-split' : 'stack'}>
         <section class="card stack">
           {!openShiftRecord ? (
@@ -185,7 +210,7 @@ export function ShiftsScreen({
                   onInput={(e) => setStartingPesos((e.target as HTMLInputElement).value)}
                 />
               </label>
-              <button type="submit" class="btn btn-primary btn-lg">
+              <button type="submit" class="btn btn-primary btn-lg btn-pill">
                 {STRINGS.shifts.openBtn}
               </button>
             </form>
@@ -212,7 +237,7 @@ export function ShiftsScreen({
                   />
                 </label>
               </div>
-              <button type="submit" class="btn btn-primary btn-lg">
+              <button type="submit" class="btn btn-primary btn-lg btn-pill">
                 {STRINGS.shifts.closeBtn}
               </button>
             </form>

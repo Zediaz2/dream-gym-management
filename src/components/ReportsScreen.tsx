@@ -27,7 +27,7 @@ import type {
   User,
 } from '../types/schema';
 import { formatCentavos, toManilaDateString } from '../utils/format';
-import { HorizontalRankBars, Sparkline, SplitBar, VerticalBarChart } from './Charts';
+import { ArcGauge, DonutChart, HorizontalRankBars, PillBarChart, SplitBar } from './Charts';
 
 interface ReportsScreenProps {
   currentUser: User;
@@ -47,13 +47,14 @@ function downloadCsv(filename: string, csvContent: string) {
 function formatHourLabel(hour: number): string {
   const period = hour >= 12 ? 'PM' : 'AM';
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h12}:00 ${period}`;
+  return `${h12}${period}`;
 }
 
 export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
   const today = toManilaDateString();
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
+  const [chartView, setChartView] = useState<'days' | 'hours'>('days');
 
   const [entrances, setEntrances] = useState<Entrance[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
@@ -101,6 +102,11 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
     [entrances, selectedMonth],
   );
 
+  const activeMembersCount = useMemo(
+    () => members.filter((m) => m.active).length - expiringMembers.length,
+    [members, expiringMembers.length],
+  );
+
   if (!hasPermission(currentUser.role, 'view_reports')) {
     return (
       <section class="card">
@@ -109,153 +115,178 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
     );
   }
 
-  const attendanceSpark = [...attendance.byDay]
-    .slice(0, 10)
+  const profitMarginPct =
+    monthly.incomeCentavos > 0
+      ? Math.max(0, Math.round((monthly.profitCentavos / monthly.incomeCentavos) * 100))
+      : 0;
+
+  const dayBars = [...attendance.byDay]
+    .slice(0, 7)
     .reverse()
-    .map((d) => d.count);
+    .map((d, _, arr) => {
+      const peak = Math.max(...arr.map((x) => x.count));
+      return {
+        label: d.date.slice(5),
+        value: d.count,
+        valueLabel: `${d.count}`,
+        highlight: d.count === peak && d.count > 0,
+      };
+    });
+
+  const hourBars = [...attendance.byHour]
+    .sort((a, b) => a.hour - b.hour)
+    .map((h) => {
+      const peak = attendance.byHour[0]?.count ?? 0;
+      return {
+        label: formatHourLabel(h.hour),
+        value: h.count,
+        valueLabel: `${h.count}`,
+        highlight: h.count === peak && h.count > 0,
+      };
+    });
 
   return (
     <div class="stack">
-      {/* Row 1: Top full-width banner */}
-      <header class="bento-banner">
-        <div>
-          <h1>{STRINGS.reports.title}</h1>
-          <span class="muted">Owner analytics · Daily sales, profit, and attendance</span>
-        </div>
-        <div class="btn-group">
-          <input
-            type="date"
-            aria-label="Daily report date"
-            value={selectedDate}
-            onInput={(e) => setSelectedDate((e.target as HTMLInputElement).value)}
-          />
-          <input
-            type="month"
-            aria-label="Report month"
-            value={selectedMonth}
-            onInput={(e) => setSelectedMonth((e.target as HTMLInputElement).value)}
-          />
-        </div>
-      </header>
-
-      {/* Row 2: 3 equal Bento KPI cards */}
-      <section class="bento-kpi-row" aria-label="Key metrics">
-        <div class="kpi-card kpi-card-dark">
-          <div class="kpi-top">
-            <div>
-              <div class="kpi-label">Net Profit ({monthly.yearMonth})</div>
-              <div class="kpi-value">{formatCentavos(monthly.profitCentavos)}</div>
-            </div>
+      {/* Reference Hero Row: Violet Summary + Dark Profit Margin Gauge */}
+      <section class="hero-row">
+        <div class="hero-violet-card">
+          <div class="stack">
+            <span class="hero-pill-tag">● Owner Reports · {selectedMonth}</span>
+            <h2 class="hero-big-title">
+              Monthly Net Profit: {formatCentavos(monthly.profitCentavos)}
+            </h2>
+            <p class="muted">
+              Income {formatCentavos(monthly.incomeCentavos)} minus expenses{' '}
+              {formatCentavos(monthly.expensesCentavos)} across entrances, memberships, and sachets.
+            </p>
           </div>
-          <SplitBar
-            segments={[
-              {
-                label: 'Income',
-                value: monthly.incomeCentavos,
-                color: '#10b981',
-                displayValue: formatCentavos(monthly.incomeCentavos),
-              },
-              {
-                label: 'Expenses',
-                value: monthly.expensesCentavos,
-                color: '#ef4444',
-                displayValue: formatCentavos(monthly.expensesCentavos),
-              },
-            ]}
-          />
+          <div class="btn-group">
+            <input
+              type="date"
+              aria-label="Daily report date"
+              value={selectedDate}
+              onInput={(e) => setSelectedDate((e.target as HTMLInputElement).value)}
+            />
+            <input
+              type="month"
+              aria-label="Report month"
+              value={selectedMonth}
+              onInput={(e) => setSelectedMonth((e.target as HTMLInputElement).value)}
+            />
+          </div>
         </div>
 
-        <div class="kpi-card kpi-card-blue">
-          <div class="kpi-top">
-            <div>
-              <div class="kpi-label">Daily Income ({daily.date})</div>
-              <div class="kpi-value">{formatCentavos(daily.totalCentavos)}</div>
-            </div>
+        <div class="hero-dark-card">
+          <div class="list-row-plain">
+            <strong>Profit Margin</strong>
+            <span class="muted">{selectedMonth}</span>
           </div>
-          <SplitBar
-            segments={[
-              {
-                label: 'Cash',
-                value: daily.cashCentavos,
-                color: '#10b981',
-                displayValue: formatCentavos(daily.cashCentavos),
-              },
-              {
-                label: 'GCash',
-                value: daily.gcashCentavos,
-                color: '#007dfe',
-                displayValue: formatCentavos(daily.gcashCentavos),
-              },
-            ]}
+          <ArcGauge
+            percent={profitMarginPct}
+            valueText={`${profitMarginPct}%`}
+            subText={`${formatCentavos(monthly.profitCentavos)} net`}
           />
-        </div>
-
-        <div class="kpi-card kpi-card-amber">
-          <div class="kpi-top">
+          <div class="hero-dark-metrics">
             <div>
-              <div class="kpi-label">Monthly Entrances</div>
-              <div class="kpi-value">{attendance.totalEntrances}</div>
+              <strong>{formatCentavos(monthly.incomeCentavos)}</strong>
+              <span>Income</span>
             </div>
-            <Sparkline values={attendanceSpark} color="#f59e0b" />
+            <div>
+              <strong>{formatCentavos(monthly.expensesCentavos)}</strong>
+              <span>Expenses</span>
+            </div>
+            <div>
+              <strong>{attendance.totalEntrances}</strong>
+              <span>Visits</span>
+            </div>
           </div>
-          <span class="muted">{expiringMembers.length} expiring / expired to follow up</span>
         </div>
       </section>
 
-      {/* Row 3: Wide left charts + Right rankings & expiring watchlist */}
+      {/* Reference 4-card Mini KPI Strip */}
+      <section class="mini-kpi-grid" aria-label="Owner KPIs">
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">₱</span>
+            <span class="mini-kpi-badge">{daily.date.slice(5)}</span>
+          </div>
+          <div class="mini-kpi-val">{formatCentavos(daily.totalCentavos)}</div>
+          <span class="muted">Daily income</span>
+        </div>
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">G</span>
+            <span class="mini-kpi-badge">GCash</span>
+          </div>
+          <div class="mini-kpi-val">{formatCentavos(daily.gcashCentavos)}</div>
+          <span class="muted">Cash: {formatCentavos(daily.cashCentavos)}</span>
+        </div>
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">★</span>
+            <span class="mini-kpi-badge">{selectedMonth}</span>
+          </div>
+          <div class="mini-kpi-val">{bestSellers[0]?.productName ?? '—'}</div>
+          <span class="muted">Top selling item</span>
+        </div>
+        <div class="mini-kpi-card">
+          <div class="mini-kpi-head">
+            <span class="mini-kpi-icon">!</span>
+            <span class="mini-kpi-badge">Alert</span>
+          </div>
+          <div class="mini-kpi-val">{expiringMembers.length}</div>
+          <span class="muted">Expiring / expired</span>
+        </div>
+      </section>
+
+      {/* Reference Main Bento Row */}
       <div class="bento-split">
         <div class="stack">
           <section class="card stack">
             <div class="list-row-plain">
-              <h2>{STRINGS.reports.attendanceHeading}</h2>
-              <button
-                type="button"
-                class="btn btn-sm"
-                onClick={() =>
-                  downloadCsv(
-                    `attendance-${selectedMonth}.csv`,
-                    toCsv(
-                      ['Date', 'Entrances'],
-                      attendance.byDay.map((d) => [d.date, d.count]),
-                    ),
-                  )
-                }
-              >
-                {STRINGS.reports.exportCsvBtn}
-              </button>
-            </div>
-            <h3>Daily Check-ins & Walk-ins</h3>
-            <VerticalBarChart
-              emptyText={`No entrances recorded in ${selectedMonth}.`}
-              data={[...attendance.byDay]
-                .slice(0, 14)
-                .reverse()
-                .map((d, _, arr) => {
-                  const peak = Math.max(...arr.map((x) => x.count));
-                  return {
-                    label: d.date.slice(5),
-                    value: d.count,
-                    highlight: d.count === peak && d.count > 0,
-                  };
-                })}
-            />
-            {attendance.byHour.length > 0 && (
-              <div class="stack">
-                <h3>Busiest Hours</h3>
-                <VerticalBarChart
-                  data={[...attendance.byHour]
-                    .sort((a, b) => a.hour - b.hour)
-                    .map((h) => {
-                      const peak = attendance.byHour[0]?.count ?? 0;
-                      return {
-                        label: formatHourLabel(h.hour).replace(':00 ', ''),
-                        value: h.count,
-                        highlight: h.count === peak && h.count > 0,
-                      };
-                    })}
-                />
+              <div>
+                <h2>{STRINGS.reports.attendanceHeading}</h2>
+                <span class="muted">
+                  {attendance.totalEntrances} entrances in {selectedMonth}
+                </span>
               </div>
-            )}
+              <div class="btn-group">
+                <button
+                  type="button"
+                  class={`btn btn-sm btn-pill ${chartView === 'days' ? 'btn-primary' : ''}`}
+                  onClick={() => setChartView('days')}
+                >
+                  Days
+                </button>
+                <button
+                  type="button"
+                  class={`btn btn-sm btn-pill ${chartView === 'hours' ? 'btn-primary' : ''}`}
+                  onClick={() => setChartView('hours')}
+                >
+                  Hours
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onClick={() =>
+                    downloadCsv(
+                      `attendance-${selectedMonth}.csv`,
+                      toCsv(
+                        ['Date', 'Entrances'],
+                        attendance.byDay.map((d) => [d.date, d.count]),
+                      ),
+                    )
+                  }
+                >
+                  {STRINGS.reports.exportCsvBtn}
+                </button>
+              </div>
+            </div>
+
+            <PillBarChart
+              emptyText={`No entrances recorded in ${selectedMonth}.`}
+              data={chartView === 'days' ? dayBars : hourBars}
+            />
           </section>
 
           <section class="card stack">
@@ -302,19 +333,19 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
                 {
                   label: 'Walk-ins',
                   value: daily.entranceCentavos,
-                  color: '#10b981',
+                  color: '#635bff',
                   displayValue: formatCentavos(daily.entranceCentavos),
                 },
                 {
                   label: 'Memberships',
                   value: daily.membershipCentavos,
-                  color: '#f59e0b',
+                  color: '#111216',
                   displayValue: formatCentavos(daily.membershipCentavos),
                 },
                 {
                   label: 'Products',
                   value: daily.productsCentavos,
-                  color: '#06b6d4',
+                  color: '#a5a0ff',
                   displayValue: formatCentavos(daily.productsCentavos),
                 },
               ]}
@@ -358,6 +389,27 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
 
         <div class="stack">
           <section class="card stack">
+            <h2>Membership Mix</h2>
+            <DonutChart
+              centerLabel={members.filter((m) => m.active).length}
+              centerSublabel="members"
+              segments={[
+                { label: 'Active', value: Math.max(0, activeMembersCount), color: '#635bff' },
+                {
+                  label: 'Expiring',
+                  value: expiringMembers.filter((m) => m.status === 'expiring').length,
+                  color: '#c7c2ff',
+                },
+                {
+                  label: 'Expired',
+                  value: expiringMembers.filter((m) => m.status === 'expired').length,
+                  color: '#111216',
+                },
+              ]}
+            />
+          </section>
+
+          <section class="card stack">
             <div class="list-row-plain">
               <h2>{STRINGS.reports.bestSellersHeading}</h2>
               <button
@@ -382,7 +434,7 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
             </div>
             <HorizontalRankBars
               emptyText={`No product sales in ${selectedMonth}.`}
-              rows={bestSellers.slice(0, 8).map((row) => ({
+              rows={bestSellers.slice(0, 6).map((row) => ({
                 label: row.productName,
                 value: row.quantity,
                 rightLabel: `${row.quantity} sold · ${formatCentavos(row.revenueCentavos)}`,

@@ -40,16 +40,13 @@ export function SettingsScreen({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Product form
   const [productName, setProductName] = useState('');
   const [productPrice, setProductPrice] = useState('');
 
-  // User form
   const [newUserName, setNewUserName] = useState('');
   const [newUserRole, setNewUserRole] = useState<Role>('staff');
   const [newUserPin, setNewUserPin] = useState('');
 
-  // Audit preview
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
 
   useEffect(() => {
@@ -163,170 +160,182 @@ export function SettingsScreen({
       {errorMsg && <p class="alert-error">{errorMsg}</p>}
       {statusMsg && <p class="alert-success">{statusMsg}</p>}
 
-      <section class="card stack">
-        <h2>{STRINGS.settings.ratesHeading}</h2>
-        <form onSubmit={handleSaveRates} class="stack">
-          <div class="grid-2">
-            <label class="field">
-              <span>{STRINGS.settings.walkinRegularLabel}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={regularPesos}
-                onInput={(e) => setRegularPesos((e.target as HTMLInputElement).value)}
-              />
-            </label>
-            <label class="field">
-              <span>{STRINGS.settings.walkinStudentLabel}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={studentPesos}
-                onInput={(e) => setStudentPesos((e.target as HTMLInputElement).value)}
-              />
-            </label>
-            <label class="field">
-              <span>{STRINGS.settings.membershipPriceLabel}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={membershipPesos}
-                onInput={(e) => setMembershipPesos((e.target as HTMLInputElement).value)}
-              />
-            </label>
-            <label class="field">
-              <span>{STRINGS.settings.expiringDaysLabel}</span>
-              <input
-                type="number"
-                min="1"
-                max="30"
-                value={expiringDays}
-                onInput={(e) => setExpiringDays((e.target as HTMLInputElement).value)}
-              />
-            </label>
-          </div>
-          <label class="checkbox-row">
-            <input
-              type="checkbox"
-              checked={mayaEnabled}
-              onChange={(e) => setMayaEnabled((e.target as HTMLInputElement).checked)}
-            />
-            <span>{STRINGS.settings.mayaLabel}</span>
-          </label>
-          <button type="submit" class="btn btn-primary btn-lg">
-            {STRINGS.settings.saveRatesBtn}
-          </button>
-        </form>
-      </section>
-
-      <section class="card stack">
-        <h2>{STRINGS.settings.productsHeading}</h2>
-        <form onSubmit={handleAddProduct} class="row-form">
-          <input
-            type="text"
-            required
-            placeholder={STRINGS.settings.productNamePlaceholder}
-            value={productName}
-            onInput={(e) => setProductName((e.target as HTMLInputElement).value)}
-          />
-          <input
-            type="text"
-            inputMode="decimal"
-            required
-            placeholder={STRINGS.settings.productPricePlaceholder}
-            value={productPrice}
-            onInput={(e) => setProductPrice((e.target as HTMLInputElement).value)}
-          />
-          <button type="submit" class="btn btn-primary">
-            {STRINGS.settings.addProductBtn}
-          </button>
-        </form>
-        {products.length === 0 ? (
-          <p class="muted">{STRINGS.settings.noProducts}</p>
-        ) : (
-          <ul class="list">
-            {products.map((p) => (
-              <li key={p.id} class="list-row">
-                <div>
-                  <strong>{p.name}</strong> — {formatCentavos(p.priceCentavos)}
-                </div>
-                <button type="button" class="btn" onClick={() => handleToggleProduct(p)}>
-                  {p.active ? STRINGS.settings.activeLabel : STRINGS.settings.inactiveLabel}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section class="card stack">
-        <h2>{STRINGS.settings.usersHeading}</h2>
-        <form onSubmit={handleAddUser} class="row-form">
-          <input
-            type="text"
-            required
-            placeholder={STRINGS.settings.userNamePlaceholder}
-            value={newUserName}
-            onInput={(e) => setNewUserName((e.target as HTMLInputElement).value)}
-          />
-          <select
-            value={newUserRole}
-            onChange={(e) => setNewUserRole((e.target as HTMLSelectElement).value as Role)}
-          >
-            <option value="staff">{STRINGS.roles.staff}</option>
-            <option value="relief">{STRINGS.roles.relief}</option>
-            <option value="owner">{STRINGS.roles.owner}</option>
-          </select>
-          <input
-            type="password"
-            inputMode="numeric"
-            maxLength={6}
-            required
-            placeholder={STRINGS.settings.userPinPlaceholder}
-            value={newUserPin}
-            onInput={(e) => setNewUserPin((e.target as HTMLInputElement).value)}
-          />
-          <button type="submit" class="btn btn-primary">
-            {STRINGS.settings.addUserBtn}
-          </button>
-        </form>
-        <ul class="list">
-          {users.map((u) => (
-            <li key={u.id} class="list-row">
-              <div>
-                <strong>{u.name}</strong> <span class="muted">({STRINGS.roles[u.role]})</span>
+      <div class="bento-split">
+        <div class="stack">
+          <section class="card stack">
+            <h2>{STRINGS.settings.ratesHeading}</h2>
+            <form onSubmit={handleSaveRates} class="stack">
+              <div class="grid-2">
+                <label class="field">
+                  <span>{STRINGS.settings.walkinRegularLabel}</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={regularPesos}
+                    onInput={(e) => setRegularPesos((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+                <label class="field">
+                  <span>{STRINGS.settings.walkinStudentLabel}</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={studentPesos}
+                    onInput={(e) => setStudentPesos((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+                <label class="field">
+                  <span>{STRINGS.settings.membershipPriceLabel}</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={membershipPesos}
+                    onInput={(e) => setMembershipPesos((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+                <label class="field">
+                  <span>{STRINGS.settings.expiringDaysLabel}</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="30"
+                    value={expiringDays}
+                    onInput={(e) => setExpiringDays((e.target as HTMLInputElement).value)}
+                  />
+                </label>
               </div>
-              <button
-                type="button"
-                class="btn"
-                disabled={u.id === currentUser.id}
-                onClick={() => handleToggleUser(u)}
-              >
-                {u.active ? STRINGS.settings.deactivateBtn : STRINGS.settings.activateBtn}
+              <label class="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={mayaEnabled}
+                  onChange={(e) => setMayaEnabled((e.target as HTMLInputElement).checked)}
+                />
+                <span>{STRINGS.settings.mayaLabel}</span>
+              </label>
+              <button type="submit" class="btn btn-primary btn-lg btn-pill">
+                {STRINGS.settings.saveRatesBtn}
               </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </form>
+          </section>
 
-      <section class="card stack">
-        <h2>{STRINGS.settings.auditHeading}</h2>
-        {auditEntries.length === 0 ? (
-          <p class="muted">{STRINGS.settings.noAudit}</p>
-        ) : (
-          <ul class="list">
-            {auditEntries.map((entry) => (
-              <li key={entry.id} class="list-row">
-                <div>
-                  <strong>{entry.action}</strong> by {entry.userName} ({entry.userRole})
-                  {entry.details ? ` — ${entry.details}` : ''}
-                </div>
-                <small class="muted">{formatManilaDateTime(entry.timestamp)}</small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section class="card stack">
+            <h2>{STRINGS.settings.productsHeading}</h2>
+            <form onSubmit={handleAddProduct} class="row-form">
+              <input
+                type="text"
+                required
+                placeholder={STRINGS.settings.productNamePlaceholder}
+                value={productName}
+                onInput={(e) => setProductName((e.target as HTMLInputElement).value)}
+              />
+              <input
+                type="text"
+                inputMode="decimal"
+                required
+                placeholder={STRINGS.settings.productPricePlaceholder}
+                value={productPrice}
+                onInput={(e) => setProductPrice((e.target as HTMLInputElement).value)}
+              />
+              <button type="submit" class="btn btn-primary btn-pill">
+                {STRINGS.settings.addProductBtn}
+              </button>
+            </form>
+            {products.length === 0 ? (
+              <p class="muted">{STRINGS.settings.noProducts}</p>
+            ) : (
+              <ul class="list">
+                {products.map((p) => (
+                  <li key={p.id} class="list-row">
+                    <div>
+                      <strong>{p.name}</strong> — {formatCentavos(p.priceCentavos)}
+                    </div>
+                    <button
+                      type="button"
+                      class={`btn btn-sm ${p.active ? 'btn-primary' : ''}`}
+                      onClick={() => handleToggleProduct(p)}
+                    >
+                      {p.active ? STRINGS.settings.activeLabel : STRINGS.settings.inactiveLabel}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card stack">
+            <h2>{STRINGS.settings.usersHeading}</h2>
+            <form onSubmit={handleAddUser} class="stack">
+              <input
+                type="text"
+                required
+                placeholder={STRINGS.settings.userNamePlaceholder}
+                value={newUserName}
+                onInput={(e) => setNewUserName((e.target as HTMLInputElement).value)}
+              />
+              <div class="grid-2">
+                <select
+                  value={newUserRole}
+                  onChange={(e) => setNewUserRole((e.target as HTMLSelectElement).value as Role)}
+                >
+                  <option value="staff">{STRINGS.roles.staff}</option>
+                  <option value="relief">{STRINGS.roles.relief}</option>
+                  <option value="owner">{STRINGS.roles.owner}</option>
+                </select>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  placeholder={STRINGS.settings.userPinPlaceholder}
+                  value={newUserPin}
+                  onInput={(e) => setNewUserPin((e.target as HTMLInputElement).value)}
+                />
+              </div>
+              <button type="submit" class="btn btn-primary btn-pill">
+                {STRINGS.settings.addUserBtn}
+              </button>
+            </form>
+            <ul class="list">
+              {users.map((u) => (
+                <li key={u.id} class="list-row">
+                  <div>
+                    <strong>{u.name}</strong> <span class="muted">({STRINGS.roles[u.role]})</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    disabled={u.id === currentUser.id}
+                    onClick={() => handleToggleUser(u)}
+                  >
+                    {u.active ? STRINGS.settings.deactivateBtn : STRINGS.settings.activateBtn}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section class="card stack">
+            <h2>{STRINGS.settings.auditHeading}</h2>
+            {auditEntries.length === 0 ? (
+              <p class="muted">{STRINGS.settings.noAudit}</p>
+            ) : (
+              <ul class="list">
+                {auditEntries.map((entry) => (
+                  <li key={entry.id} class="list-row">
+                    <div>
+                      <strong>{entry.action}</strong> by {entry.userName}
+                      {entry.details ? ` — ${entry.details}` : ''}
+                      <div class="muted">{formatManilaDateTime(entry.timestamp)}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
