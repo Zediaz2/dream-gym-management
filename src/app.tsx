@@ -33,6 +33,7 @@ export function App() {
   const [settings, setSettings] = useState<GymSettings>(DEFAULT_SETTINGS);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('counter');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     async function loadInitial() {
@@ -65,6 +66,7 @@ export function App() {
     sessionStorage.setItem(SESSION_KEY, user.id);
     setCurrentUser(user);
     setActiveTab('counter');
+    setMobileMenuOpen(false);
   }
 
   async function handleLogout() {
@@ -78,6 +80,7 @@ export function App() {
     }
     sessionStorage.removeItem(SESSION_KEY);
     setCurrentUser(null);
+    setMobileMenuOpen(false);
   }
 
   function upsertUser(next: User) {
@@ -151,37 +154,80 @@ export function App() {
     },
   ];
 
+  const visibleTabs = tabs.filter((t) => t.visible);
+
+  function selectTab(tabId: Tab) {
+    setActiveTab(tabId);
+    setMobileMenuOpen(false);
+  }
+
   return (
     <div class="app-frame">
-      <header class="topbar">
-        <div>
-          <strong class="brand">{STRINGS.appName}</strong>
-          <span class="badge">{STRINGS.offlineBadge}</span>
-        </div>
-        <div class="topbar-right">
-          <span class="user-pill">
-            {currentUser.name} · {STRINGS.roles[currentUser.role]}
-          </span>
-          <button type="button" class="btn" onClick={handleLogout}>
-            {STRINGS.logout}
-          </button>
-        </div>
-      </header>
+      <div class="pill-nav-wrapper">
+        <header class="pill-nav" aria-label="Main navigation">
+          <div class="pill-brand">
+            <span class="status-dot" title={STRINGS.offlineBadge} aria-hidden="true" />
+            <strong class="brand">{STRINGS.appName}</strong>
+          </div>
 
-      <nav class="nav-bar" aria-label="Main navigation">
-        {tabs
-          .filter((t) => t.visible)
-          .map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              class={`btn nav-btn ${activeTab === t.id ? 'nav-btn-active' : ''}`}
-              onClick={() => setActiveTab(t.id)}
-            >
-              {t.label}
+          <nav class="pill-links" aria-label="Primary">
+            {visibleTabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                class={`pill-link ${activeTab === t.id ? 'pill-link-active' : ''}`}
+                aria-current={activeTab === t.id ? 'page' : undefined}
+                onClick={() => selectTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
+
+          <div class="pill-actions">
+            <span class="user-pill" title={STRINGS.roles[currentUser.role]}>
+              {currentUser.name}
+            </span>
+            <button type="button" class="btn btn-accent pill-cta" onClick={handleLogout}>
+              {STRINGS.logout}
             </button>
-          ))}
-      </nav>
+            <button
+              type="button"
+              class="hamburger-btn"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <span class="hamburger-icon" aria-hidden="true">
+                {mobileMenuOpen ? '✕' : '☰'}
+              </span>
+            </button>
+          </div>
+        </header>
+
+        {mobileMenuOpen && (
+          <nav class="mobile-drawer" aria-label="Mobile navigation">
+            {visibleTabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                class={`mobile-drawer-link ${activeTab === t.id ? 'mobile-drawer-link-active' : ''}`}
+                onClick={() => selectTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+            <div class="mobile-drawer-footer">
+              <span class="muted">
+                {currentUser.name} · {STRINGS.roles[currentUser.role]}
+              </span>
+              <button type="button" class="btn btn-accent" onClick={handleLogout}>
+                {STRINGS.logout}
+              </button>
+            </div>
+          </nav>
+        )}
+      </div>
 
       <main class="shell">
         {activeTab === 'counter' ? (

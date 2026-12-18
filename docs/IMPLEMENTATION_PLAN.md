@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-18 · **Current phase:** Phase 4 · **Overall:** 26 / 65 tasks done
+**Last updated:** 2026-12-18 · **Current phase:** Phase 4 · **Overall:** 27 / 66 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -9,7 +9,7 @@
 | Phase | Name | Tasks | Done | Status |
 |---|---|---|---|---|
 | 0 | Foundation and decisions | 6 | 6 | Done |
-| 1 | Core data, auth and roles | 6 | 6 | Done |
+| 1 | Core data, auth and roles | 7 | 7 | Done |
 | 2 | Members and check-in | 8 | 8 | Done |
 | 3 | Walk-ins, sales and payments | 6 | 6 | Done |
 | 4 | Shifts and cash count | 6 | 0 | Not started |
@@ -18,7 +18,7 @@
 | 7 | Low-end hardening and QA | 7 | 0 | Not started |
 | 8 | Demo build and pitch | 5 | 0 | Not started |
 | 9 | Pilot and handover | 7 | 0 | Not started |
-| | **Total** | **65** | **0** | |
+| | **Total** | **66** | **27** | |
 
 Status values: Not started · In progress · Done · Blocked.
 Order matters: finish a phase's exit criteria before starting the next, unless the owner of the project decides otherwise.
@@ -44,6 +44,7 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 - [x] **P1-4** Owner settings screen: walk-in rates (₱40 / ₱30 defaults), membership price (TBD), products and prices, expiring-soon days
 - [x] **P1-5** Audit log helper used by all sensitive actions
 - [x] **P1-6** UI shell: navigation, big-button theme, high contrast, central strings file (English with Filipino labels)
+- [x] **P1-6a** Minimal contemporary UI polish: floating pill-shaped glass navbar, active pill indicator, mobile hamburger drawer, and cohesive Royal Blue accent palette
 
 **Exit criteria:** can log in as each role; Owner can edit settings; Staff cannot; data persists after refresh.
 

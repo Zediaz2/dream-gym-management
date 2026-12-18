@@ -15,6 +15,17 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-18] UI polish: floating pill navigation bar and cohesive design system
+- Phase / tasks: P1 / P1-6a (user-requested UI polish)
+- What changed:
+  - Replaced the stacked topbar/nav with a sticky, center-aligned floating pill navigation bar (`backdrop-filter: blur(12px)`, soft shadow, active pill indicator, and primary CTA button) in `src/app.tsx` and `src/styles.css`.
+  - Added a responsive mobile hamburger menu with a dropdown drawer for small screens.
+  - Applied a cohesive minimal palette (`#f8fafc` canvas, `#ffffff` cards, `#0f172a` ink, `#2563eb` Royal Blue accent), soft shadows, focus-visible rings, and `prefers-reduced-motion` support.
+- Files touched: `src/app.tsx`, `src/styles.css`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (20.41 KB gzip / 300 KB max), `npm test` (21/21 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 4 (`P4-1` open shift with starting cash).
+
 ## [2026-12-18] Phase 3 walk-ins, product sales, payments, and void flow
 - Phase / tasks: P3 / P3-1, P3-2, P3-3, P3-4, P3-5, P3-6
 - What changed:
