@@ -1,0 +1,542 @@
+import { useMemo, useState } from 'preact/hooks';
+import {
+  addOneCalendarMonth,
+  filterMembers,
+  getMemberStatus,
+  parseMembersCsv,
+  type MemberStatus,
+} from '../domain/members';
+import { STRINGS } from '../i18n/strings';
+import {
+  chargeWalkinForExpiredMember,
+  checkInMember,
+  getMemberHistory,
+  importMembersBatch,
+  renewMember,
+  saveMember,
+} from '../services/members';
+import type {
+  Entrance,
+  GymSettings,
+  Member,
+  MembershipPayment,
+  PaymentMethod,
+  User,
+} from '../types/schema';
+import {
+  formatCentavos,
+  formatManilaDateTime,
+  parsePesosToCentavos,
+  toManilaDateString,
+} from '../utils/format';
+
+interface MembersScreenProps {
+  currentUser: User;
+  settings: GymSettings;
+  members: Member[];
+  onMemberSaved: (member: Member) => void;
+  onMembersImported: (imported: Member[]) => void;
+}
+
+type StatusFilter = 'all' | MemberStatus;
+
+export function MembersScreen({
+  currentUser,
+  settings,
+  members,
+  onMemberSaved,
+  onMembersImported,
+}: MembersScreenProps) {
+  const today = toManilaDateString();
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  // Add / Edit form state
+  const [showForm, setShowForm] = useState(false);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [name, setName] = useState('');
+  const [contact, setContact] = useState('');
+  const [startDate, setStartDate] = useState(today);
+  const [expiryDate, setExpiryDate] = useState(addOneCalendarMonth(today));
+
+  // Renew modal/panel state
+  const [renewTarget, setRenewTarget] = useState<Member | null>(null);
+  const [renewMethod, setRenewMethod] = useState<PaymentMethod>('gcash');
+  const [renewRef, setRenewRef] = useState('');
+  const [renewPesos, setRenewPesos] = useState(
+    settings.membershipPriceCentavos > 0 ? String(settings.membershipPriceCentavos / 100) : '',
+  );
+
+  // History panel state
+  const [historyMember, setHistoryMember] = useState<Member | null>(null);
+  const [historyData, setHistoryData] = useState<{
+    payments: MembershipPayment[];
+    entrances: Entrance[];
+  } | null>(null);
+
+  // CSV import state
+  const [showCsv, setShowCsv] = useState(false);
+  const [csvText, setCsvText] = useState('');
+
+  const filtered = useMemo(() => {
+    const byQuery = filterMembers(members, query, 200);
+    if (statusFilter === 'all') return byQuery.slice(0, 50);
+    return byQuery
+      .filter(
+        (m) => getMemberStatus(m.expiryDate, today, settings.expiringSoonDays) === statusFilter,
+      )
+      .slice(0, 50);
+  }, [members, query, statusFilter, today, settings.expiringSoonDays]);
+
+  function openAddForm() {
+    setEditingMember(null);
+    setName('');
+    setContact('');
+    setStartDate(today);
+    setExpiryDate(addOneCalendarMonth(today));
+    setShowForm(true);
+    setShowCsv(false);
+    setError('');
+  }
+
+  function openEditForm(m: Member) {
+    setEditingMember(m);
+    setName(m.name);
+    setContact(m.contact ?? '');
+    setStartDate(m.startDate);
+    setExpiryDate(m.expiryDate);
+    setShowForm(true);
+    setShowCsv(false);
+    setError('');
+  }
+
+  async function handleSaveMember(e: Event) {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    try {
+      const saved = await saveMember(currentUser, {
+        id: editingMember?.id,
+        name,
+        contact,
+        startDate,
+        expiryDate,
+      });
+      onMemberSaved(saved);
+      setShowForm(false);
+      setNotice(`Saved ${saved.name} (expires ${saved.expiryDate}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save member.');
+    }
+  }
+
+  async function handleCheckIn(m: Member) {
+    setError('');
+    setNotice('');
+    try {
+      await checkInMember(currentUser, m, settings, today);
+      setNotice(`${STRINGS.members.checkedInPrefix} ${m.name}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Check-in failed.');
+    }
+  }
+
+  function openRenew(m: Member) {
+    setRenewTarget(m);
+    setRenewMethod('gcash');
+    setRenewRef('');
+    setRenewPesos(
+      settings.membershipPriceCentavos > 0 ? String(settings.membershipPriceCentavos / 100) : '',
+    );
+    setError('');
+  }
+
+  async function handleConfirmRenew(e: Event) {
+    e.preventDefault();
+    if (!renewTarget) return;
+    setError('');
+    setNotice('');
+    const centavos = parsePesosToCentavos(renewPesos);
+    if (centavos === null) {
+      setError('Enter a valid renewal amount in pesos.');
+      return;
+    }
+    try {
+      const { member: updated } = await renewMember(currentUser, renewTarget, {
+        amountCentavos: centavos,
+        paymentMethod: renewMethod,
+        gcashRef: renewRef,
+        todayDate: today,
+      });
+      onMemberSaved(updated);
+      setRenewTarget(null);
+      setNotice(
+        `${STRINGS.members.renewedPrefix} ${updated.name} (new expiry: ${updated.expiryDate}).`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Renewal failed.');
+    }
+  }
+
+  async function handleWalkin(m: Member, kind: 'walkin_regular' | 'walkin_student') {
+    setError('');
+    setNotice('');
+    const amountCentavos =
+      kind === 'walkin_regular' ? settings.walkinRegularCentavos : settings.walkinStudentCentavos;
+    try {
+      await chargeWalkinForExpiredMember(currentUser, m, {
+        kind,
+        amountCentavos,
+        paymentMethod: 'cash',
+      });
+      setNotice(
+        `${STRINGS.members.walkinChargedPrefix} ${m.name} (${formatCentavos(amountCentavos)})`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Walk-in charge failed.');
+    }
+  }
+
+  async function openHistory(m: Member) {
+    setHistoryMember(m);
+    const data = await getMemberHistory(m.id);
+    setHistoryData(data);
+  }
+
+  async function handleCsvImport(e: Event) {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    const parsed = parseMembersCsv(csvText, today);
+    if (parsed.errors.length > 0) {
+      setError(parsed.errors.slice(0, 3).join(' '));
+      return;
+    }
+    if (parsed.rows.length === 0) {
+      setError('No valid rows found in CSV.');
+      return;
+    }
+    try {
+      const created = await importMembersBatch(currentUser, parsed.rows);
+      onMembersImported(created);
+      setCsvText('');
+      setShowCsv(false);
+      setNotice(`Imported ${created.length} member(s).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Import failed.');
+    }
+  }
+
+  const statusLabel: Record<MemberStatus, string> = {
+    active: STRINGS.members.statusActive,
+    expiring: STRINGS.members.statusExpiring,
+    expired: STRINGS.members.statusExpired,
+  };
+
+  return (
+    <div class="stack">
+      <section class="card stack">
+        <div class="list-row-plain">
+          <h1>{STRINGS.members.title}</h1>
+          <div class="btn-group">
+            <button type="button" class="btn btn-primary" onClick={openAddForm}>
+              {STRINGS.members.addMemberBtn}
+            </button>
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                setShowCsv((v) => !v);
+                setShowForm(false);
+              }}
+            >
+              {STRINGS.members.importCsvBtn}
+            </button>
+          </div>
+        </div>
+
+        <input
+          type="search"
+          aria-label="Search members"
+          placeholder={STRINGS.members.searchPlaceholder}
+          value={query}
+          onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+        />
+
+        <div class="btn-group">
+          {(['all', 'active', 'expiring', 'expired'] as StatusFilter[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              class={`btn ${statusFilter === f ? 'btn-primary' : ''}`}
+              onClick={() => setStatusFilter(f)}
+            >
+              {f === 'all' ? STRINGS.members.statusAll : statusLabel[f]}
+            </button>
+          ))}
+        </div>
+
+        {notice && <p class="alert-success">{notice}</p>}
+        {error && <p class="alert-error">{error}</p>}
+      </section>
+
+      {showForm && (
+        <section class="card stack">
+          <h2>{editingMember ? 'Edit Member' : 'Add Member'}</h2>
+          <form onSubmit={handleSaveMember} class="stack">
+            <div class="grid-2">
+              <label class="field">
+                <span>{STRINGS.members.nameLabel}</span>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onInput={(e) => setName((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.contactLabel}</span>
+                <input
+                  type="text"
+                  value={contact}
+                  onInput={(e) => setContact((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.startDateLabel}</span>
+                <input
+                  type="date"
+                  required
+                  value={startDate}
+                  onInput={(e) => {
+                    const val = (e.target as HTMLInputElement).value;
+                    setStartDate(val);
+                    if (!editingMember && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                      setExpiryDate(addOneCalendarMonth(val));
+                    }
+                  }}
+                />
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.expiryDateLabel}</span>
+                <input
+                  type="date"
+                  required
+                  value={expiryDate}
+                  onInput={(e) => setExpiryDate((e.target as HTMLInputElement).value)}
+                />
+              </label>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">
+                {STRINGS.members.saveMemberBtn}
+              </button>
+              <button type="button" class="btn" onClick={() => setShowForm(false)}>
+                {STRINGS.members.cancelBtn}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {showCsv && (
+        <section class="card stack">
+          <h2>{STRINGS.members.csvTitle}</h2>
+          <p class="muted">{STRINGS.members.csvHint}</p>
+          <form onSubmit={handleCsvImport} class="stack">
+            <textarea
+              rows={5}
+              placeholder={STRINGS.members.csvPlaceholder}
+              value={csvText}
+              onInput={(e) => setCsvText((e.target as HTMLTextAreaElement).value)}
+            />
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">
+                {STRINGS.members.importBtn}
+              </button>
+              <button type="button" class="btn" onClick={() => setShowCsv(false)}>
+                {STRINGS.members.cancelBtn}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {renewTarget && (
+        <section class="card stack">
+          <h2>
+            {STRINGS.members.renewTitle}: {renewTarget.name}
+          </h2>
+          <form onSubmit={handleConfirmRenew} class="stack">
+            <div class="grid-2">
+              <label class="field">
+                <span>{STRINGS.members.amountLabel}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={renewPesos}
+                  onInput={(e) => setRenewPesos((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.paymentMethodLabel}</span>
+                <select
+                  value={renewMethod}
+                  onChange={(e) =>
+                    setRenewMethod((e.target as HTMLSelectElement).value as PaymentMethod)
+                  }
+                >
+                  <option value="gcash">GCash</option>
+                  <option value="cash">Cash</option>
+                  {settings.mayaEnabled && <option value="maya">Maya</option>}
+                </select>
+              </label>
+              {renewMethod !== 'cash' && (
+                <label class="field">
+                  <span>{STRINGS.members.gcashRefLabel}</span>
+                  <input
+                    type="text"
+                    value={renewRef}
+                    onInput={(e) => setRenewRef((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+              )}
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">
+                {STRINGS.members.confirmRenewBtn}
+              </button>
+              <button type="button" class="btn" onClick={() => setRenewTarget(null)}>
+                {STRINGS.members.cancelBtn}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {historyMember && historyData && (
+        <section class="card stack">
+          <div class="list-row-plain">
+            <h2>
+              {STRINGS.members.historyTitle}: {historyMember.name}
+            </h2>
+            <button type="button" class="btn" onClick={() => setHistoryMember(null)}>
+              {STRINGS.members.cancelBtn}
+            </button>
+          </div>
+          <h3>Payments</h3>
+          {historyData.payments.length === 0 ? (
+            <p class="muted">{STRINGS.members.noPayments}</p>
+          ) : (
+            <ul class="list">
+              {historyData.payments.map((p) => (
+                <li key={p.id} class="list-row">
+                  <div>
+                    <strong>{formatCentavos(p.amountCentavos)}</strong> ({p.paymentMethod}) ·{' '}
+                    {p.periodStart} → {p.periodEnd}
+                  </div>
+                  <small class="muted">{formatManilaDateTime(p.createdAt)}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h3>Recent Entrances</h3>
+          {historyData.entrances.length === 0 ? (
+            <p class="muted">{STRINGS.members.noEntrances}</p>
+          ) : (
+            <ul class="list">
+              {historyData.entrances.slice(0, 10).map((ent) => (
+                <li key={ent.id} class="list-row">
+                  <span>
+                    {ent.kind === 'member'
+                      ? 'Member Check-in'
+                      : `Walk-in (${formatCentavos(ent.amountCentavos)})`}
+                  </span>
+                  <small class="muted">{formatManilaDateTime(ent.createdAt)}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section class="card stack">
+        {filtered.length === 0 ? (
+          <p class="muted">{STRINGS.members.noMembers}</p>
+        ) : (
+          <ul class="list">
+            {filtered.map((m) => {
+              const status = getMemberStatus(m.expiryDate, today, settings.expiringSoonDays);
+              return (
+                <li key={m.id} class="member-card">
+                  <div class="list-row-plain">
+                    <div>
+                      <strong>{m.name}</strong>
+                      {m.contact && <span class="muted"> · {m.contact}</span>}
+                      <div class="muted">
+                        {STRINGS.members.expiresLabel}: {m.expiryDate}
+                      </div>
+                    </div>
+                    <span class={`status-pill status-${status}`}>{statusLabel[status]}</span>
+                  </div>
+
+                  {status === 'expired' ? (
+                    <div class="expired-box">
+                      <span class="muted">{STRINGS.members.expiredBlocked}</span>
+                      <div class="btn-group">
+                        <button type="button" class="btn btn-primary" onClick={() => openRenew(m)}>
+                          {STRINGS.members.renewBtn}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          onClick={() => handleWalkin(m, 'walkin_regular')}
+                        >
+                          {STRINGS.members.walkinRegularBtn} (
+                          {formatCentavos(settings.walkinRegularCentavos)})
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          onClick={() => handleWalkin(m, 'walkin_student')}
+                        >
+                          {STRINGS.members.walkinStudentBtn} (
+                          {formatCentavos(settings.walkinStudentCentavos)})
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div class="btn-group">
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        onClick={() => handleCheckIn(m)}
+                      >
+                        {STRINGS.members.checkInBtn}
+                      </button>
+                      <button type="button" class="btn" onClick={() => openRenew(m)}>
+                        {STRINGS.members.renewBtn}
+                      </button>
+                    </div>
+                  )}
+
+                  <div class="btn-group">
+                    <button type="button" class="btn" onClick={() => openHistory(m)}>
+                      {STRINGS.members.historyBtn}
+                    </button>
+                    <button type="button" class="btn" onClick={() => openEditForm(m)}>
+                      {STRINGS.members.editBtn}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

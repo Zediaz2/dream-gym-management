@@ -62,5 +62,14 @@ Add a new entry for each decision. Never delete old ones; mark them **Superseded
 - Decision: Implement a small, typed IndexedDB wrapper (`src/db/idb.ts`) and repository functions (`src/db/repositories.ts`) using browser-native IndexedDB, and use `fake-indexeddb` as a devDependency only for Vitest unit tests.
 - Consequences / trade-offs: Zero runtime dependency overhead for storage (~1 KB vs ~20+ KB for Dexie), while keeping stores and indexes explicit and easy to test.
 
+### D-008: Calendar-month membership renewal rules
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Monthly memberships need predictable expiry dates, including month-end edge cases (e.g., renewing on the 31st) and renewing before vs after expiry.
+- Decision:
+  - Adding 1 calendar month clamps to the last day of the target month (`2026-01-31` → `2026-02-28`, `2024-01-31` → `2024-02-29`, `2026-03-31` → `2026-04-30`).
+  - Renewing an Active or Expiring member (`expiryDate >= today`) extends 1 calendar month from `expiryDate`; renewing an Expired member (`expiryDate < today`) starts 1 calendar month from `today`.
+- Consequences / trade-offs: Active members don't lose remaining days when renewing early, and expired members get a full month from the day they pay. Can be adjusted later if Kuya Orlie wants a different rule.
+
 ## Open questions
 See the TBD list in `docs/REQUIREMENTS.md`. Add new questions here with the date asked and who can answer.

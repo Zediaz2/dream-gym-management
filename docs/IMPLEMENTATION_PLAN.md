@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-16 · **Current phase:** Phase 2 · **Overall:** 12 / 65 tasks done
+**Last updated:** 2026-12-18 · **Current phase:** Phase 3 · **Overall:** 20 / 65 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 0 | Foundation and decisions | 6 | 6 | Done |
 | 1 | Core data, auth and roles | 6 | 6 | Done |
-| 2 | Members and check-in | 8 | 0 | Not started |
+| 2 | Members and check-in | 8 | 8 | Done |
 | 3 | Walk-ins, sales and payments | 6 | 0 | Not started |
 | 4 | Shifts and cash count | 6 | 0 | Not started |
 | 5 | Expenses and reports | 7 | 0 | Not started |
@@ -49,14 +49,14 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 
 ## Phase 2 — Members and check-in
 **Goal:** replace the notebook-and-highlighter process for members.
-- [ ] **P2-1** Add / edit member (name, contact optional, start date)
-- [ ] **P2-2** Search-as-you-type member lookup (fast with hundreds of members)
-- [ ] **P2-3** Member status logic: Active / Expiring / Expired (unit-tested pure functions)
-- [ ] **P2-4** Check-in action that records a time-stamped entrance
-- [ ] **P2-5** Expired member is blocked: offer **Renew** or **Charge as walk-in**
-- [ ] **P2-6** Monthly renewal with automatic expiry date (decide and test edge cases, e.g. renewing on the 31st)
-- [ ] **P2-7** Member payment history view
-- [ ] **P2-8** Bulk entry or CSV import of existing members from the notebook
+- [x] **P2-1** Add / edit member (name, contact optional, start date)
+- [x] **P2-2** Search-as-you-type member lookup (fast with hundreds of members)
+- [x] **P2-3** Member status logic: Active / Expiring / Expired (unit-tested pure functions)
+- [x] **P2-4** Check-in action that records a time-stamped entrance
+- [x] **P2-5** Expired member is blocked: offer **Renew** or **Charge as walk-in**
+- [x] **P2-6** Monthly renewal with automatic expiry date (decide and test edge cases, e.g. renewing on the 31st)
+- [x] **P2-7** Member payment history view
+- [x] **P2-8** Bulk entry or CSV import of existing members from the notebook
 
 **Exit criteria:** a member can be found, checked in, blocked when expired, and renewed — all in a few taps.
 

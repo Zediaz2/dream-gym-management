@@ -128,10 +128,14 @@ h2 {
 input[type='text'],
 input[type='password'],
 input[type='number'],
+input[type='search'],
+input[type='date'],
+textarea,
 select {
   min-height: 48px;
   padding: 10px 12px;
   font-size: 1rem;
+  font-family: inherit;
   border: 2px solid #94a3b8;
   border-radius: 8px;
   background: #ffffff;
@@ -249,4 +253,60 @@ select {
   background: #dcfce7;
   color: #166534;
   font-weight: 700;
+}
+
+.list-row-plain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.member-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.expired-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.status-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-expiring {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-expired {
+  background: #fee2e2;
+  color: #991b1b;
 }

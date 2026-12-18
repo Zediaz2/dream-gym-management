@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'preact/hooks';
 import { hasPermission } from './auth/permissions';
 import { LoginScreen } from './components/LoginScreen';
+import { MembersScreen } from './components/MembersScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import {
   auditRepo,
   createAuditActor,
+  membersRepo,
   productsRepo,
   settingsRepo,
   usersRepo,
 } from './db/repositories';
 import { STRINGS } from './i18n/strings';
-import { DEFAULT_SETTINGS, type GymSettings, type Product, type User } from './types/schema';
+import {
+  DEFAULT_SETTINGS,
+  type GymSettings,
+  type Member,
+  type Product,
+  type User,
+} from './types/schema';
 
 type Tab = 'counter' | 'members' | 'shifts' | 'expenses' | 'reports' | 'settings';
 
@@ -19,6 +27,7 @@ const SESSION_KEY = 'dream-gym-user-id';
 export function App() {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<GymSettings>(DEFAULT_SETTINGS);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -26,12 +35,14 @@ export function App() {
 
   useEffect(() => {
     async function loadInitial() {
-      const [loadedUsers, loadedSettings, loadedProducts] = await Promise.all([
+      const [loadedUsers, loadedMembers, loadedSettings, loadedProducts] = await Promise.all([
         usersRepo.getAll(),
+        membersRepo.getAll(),
         settingsRepo.get(),
         productsRepo.getAll(),
       ]);
       setUsers(loadedUsers);
+      setMembers(loadedMembers);
       setSettings(loadedSettings);
       setProducts(loadedProducts);
 
@@ -86,6 +97,20 @@ export function App() {
       copy[idx] = next;
       return copy;
     });
+  }
+
+  function upsertMember(next: Member) {
+    setMembers((prev) => {
+      const idx = prev.findIndex((m) => m.id === next.id);
+      if (idx === -1) return [...prev, next];
+      const copy = [...prev];
+      copy[idx] = next;
+      return copy;
+    });
+  }
+
+  function appendImportedMembers(imported: Member[]) {
+    setMembers((prev) => [...prev, ...imported]);
   }
 
   if (loading) {
@@ -167,6 +192,14 @@ export function App() {
             onSettingsChanged={setSettings}
             onProductsChanged={upsertProduct}
             onUsersChanged={upsertUser}
+          />
+        ) : activeTab === 'members' ? (
+          <MembersScreen
+            currentUser={currentUser}
+            settings={settings}
+            members={members}
+            onMemberSaved={upsertMember}
+            onMembersImported={appendImportedMembers}
           />
         ) : (
           <section class="card stack">

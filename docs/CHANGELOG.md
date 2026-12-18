@@ -15,6 +15,17 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-18] Phase 2 members, check-in, renewal, and CSV import
+- Phase / tasks: P2 / P2-1, P2-2, P2-3, P2-4, P2-5, P2-6, P2-7, P2-8
+- What changed:
+  - Added pure member domain logic (`src/domain/members.ts`): `Active`/`Expiring`/`Expired` status, calendar-month renewal with month-end clamping, fast search/filtering, and CSV import parsing.
+  - Added `membersRepo`, `entrancesRepo`, and `membershipPaymentsRepo` (`src/db/repositories.ts`) and member services (`src/services/members.ts`) for add/edit, check-in, expired blocking with renew or walk-in charge, payment/entrance history, and bulk CSV import.
+  - Built `MembersScreen` (`src/components/MembersScreen.tsx`) with search-as-you-type, status filter pills, 1-tap check-in, expired block actions, renewal form, history view, and CSV import, wired into `src/app.tsx`.
+- Files touched: `src/domain/members.ts`, `src/domain/members.test.ts`, `src/db/repositories.ts`, `src/services/members.ts`, `src/services/members.test.ts`, `src/components/MembersScreen.tsx`, `src/i18n/strings.ts`, `src/app.tsx`, `src/styles.css`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (16.68 KB gzip / 300 KB max), `npm test` (18/18 passed across 6 test files), `npm run lint`, `npm run format:check`
+- Decisions: D-008 (calendar-month renewal and month-end clamping)
+- Follow-ups / known issues: Ready to start Phase 3 (`P3-1` walk-in entrance buttons on the counter screen).
+
 ## [2026-12-16] Phase 1 core data, IndexedDB, PIN auth, roles, and settings
 - Phase / tasks: P1 / P1-1, P1-2, P1-3, P1-4, P1-5, P1-6
 - What changed:

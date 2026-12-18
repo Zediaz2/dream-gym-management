@@ -1,7 +1,10 @@
 import {
   DEFAULT_SETTINGS,
   type AuditLogEntry,
+  type Entrance,
   type GymSettings,
+  type Member,
+  type MembershipPayment,
   type Product,
   type Role,
   type User,
@@ -13,6 +16,22 @@ export const usersRepo = {
   getAll: () => getAllRecords<User>('users'),
   getById: (id: string) => getRecord<User>('users', id),
   save: (user: User) => putRecord<User>('users', user),
+};
+
+export const membersRepo = {
+  getAll: () => getAllRecords<Member>('members'),
+  getById: (id: string) => getRecord<Member>('members', id),
+  save: (member: Member) => putRecord<Member>('members', member),
+};
+
+export const entrancesRepo = {
+  getAll: () => getAllRecords<Entrance>('entrances'),
+  save: (entrance: Entrance) => putRecord<Entrance>('entrances', entrance),
+};
+
+export const membershipPaymentsRepo = {
+  getAll: () => getAllRecords<MembershipPayment>('membershipPayments'),
+  save: (payment: MembershipPayment) => putRecord<MembershipPayment>('membershipPayments', payment),
 };
 
 export const settingsRepo = {
