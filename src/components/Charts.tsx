@@ -66,7 +66,44 @@ export function SplitBar({ segments }: { segments: SplitSegment[] }) {
 }
 
 /**
- * Semi-circular arc gauge using crisp SVG arc + centered HTML overlay (never clips text).
+ * Subtle area sparkline for the 4-card KPI strip in the template.
+ */
+export function MiniSparkline({ values, color = '#723EC3' }: { values: number[]; color?: string }) {
+  const safe = values.length >= 2 ? values : [0, ...(values.length === 1 ? values : [0])];
+  const max = Math.max(1, ...safe);
+  const min = Math.min(0, ...safe);
+  const range = Math.max(1, max - min);
+  const w = 100;
+  const h = 36;
+  const pad = 3;
+
+  const pts = safe
+    .map((v, i) => {
+      const x = (i / (safe.length - 1)) * (w - pad * 2) + pad;
+      const y = h - pad - ((v - min) / range) * (h - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  const area = `${pad},${h} ${pts} ${w - pad},${h}`;
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} class="kpi-spark-svg" aria-hidden="true">
+      <polygon points={area} fill={color} fill-opacity="0.22" />
+      <polyline
+        points={pts}
+        fill="none"
+        stroke={color}
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Semi-circular arc gauge with centered HTML overlay.
  */
 export function ArcGauge({
   percent,
@@ -89,14 +126,14 @@ export function ArcGauge({
       <svg viewBox="0 0 180 100" class="gauge-svg">
         <defs>
           <linearGradient id="dgGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#8b84ff" />
-            <stop offset="100%" stop-color="#635bff" />
+            <stop offset="0%" stop-color="#723EC3" />
+            <stop offset="100%" stop-color="#FFCF95" />
           </linearGradient>
         </defs>
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
-          stroke="rgba(255,255,255,0.14)"
+          stroke="rgba(255,240,217,0.14)"
           stroke-width="14"
           stroke-linecap="round"
         />
@@ -125,8 +162,167 @@ export interface BarDatum {
 }
 
 /**
- * Interactive responsive vertical capsule bar chart with hover/tap tooltips,
- * Y-axis gridlines, and crisp HTML typography (never stretches or distorts fonts).
+ * Interactive glowing line/area chart matching the template's "Membership Growth" chart.
+ */
+export function InteractiveAreaChart({
+  data,
+  unitLabel = 'visits',
+  emptyText = 'No data yet',
+}: {
+  data: BarDatum[];
+  unitLabel?: string;
+  emptyText?: string;
+}) {
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+
+  if (data.length === 0) {
+    return <p class="muted">{emptyText}</p>;
+  }
+
+  const safeData = data.length === 1 ? [{ ...data[0], label: 'Start', value: 0 }, data[0]] : data;
+  const maxVal = Math.max(1, ...safeData.map((d) => d.value));
+  const midVal = Math.ceil(maxVal / 2);
+  const w = 520;
+  const h = 190;
+  const padX = 24;
+  const padTop = 26;
+  const padBot = 28;
+  const plotW = w - padX * 2;
+  const plotH = h - padTop - padBot;
+
+  const coords = safeData.map((d, i) => {
+    const x = padX + (i / (safeData.length - 1)) * plotW;
+    const y = padTop + plotH - (d.value / maxVal) * plotH;
+    return { x, y, datum: d };
+  });
+
+  const linePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const areaPoints = `${coords[0].x.toFixed(1)},${padTop + plotH} ${linePoints} ${coords[coords.length - 1].x.toFixed(1)},${padTop + plotH}`;
+
+  const selectedIdx =
+    activeIdx !== null && activeIdx < coords.length ? activeIdx : coords.length - 1;
+  const active = coords[selectedIdx];
+
+  return (
+    <div class="ibar-container">
+      <div class="ibar-status-row">
+        <span class="muted">Hover or tap any point to inspect</span>
+        {active && (
+          <span class="ibar-active-pill">
+            <strong>{active.datum.label}</strong> · {active.datum.valueLabel ?? active.datum.value}{' '}
+            {unitLabel}
+          </span>
+        )}
+      </div>
+      <div class="area-chart-wrap">
+        <svg viewBox={`0 0 ${w} ${h}`} class="area-chart-svg" role="img" aria-label="Trend chart">
+          <defs>
+            <linearGradient id="dgAreaFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#723EC3" stop-opacity="0.48" />
+              <stop offset="100%" stop-color="#723EC3" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+
+          {/* Gridlines + Y-axis labels */}
+          {[
+            { y: padTop, label: maxVal },
+            { y: padTop + plotH / 2, label: midVal },
+            { y: padTop + plotH, label: 0 },
+          ].map((g) => (
+            <g key={g.label}>
+              <line
+                x1={padX}
+                y1={g.y}
+                x2={w - padX}
+                y2={g.y}
+                stroke="rgba(255,240,217,0.12)"
+                stroke-width="1"
+              />
+              <text
+                x={padX - 6}
+                y={g.y + 3}
+                text-anchor="end"
+                font-size="9"
+                fill="rgba(255,240,217,0.65)"
+              >
+                {g.label}
+              </text>
+            </g>
+          ))}
+
+          {/* Area & Line */}
+          <polygon points={areaPoints} fill="url(#dgAreaFill)" />
+          <polyline
+            points={linePoints}
+            fill="none"
+            stroke="#9d6ef0"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          {/* Interactive nodes + X labels */}
+          {coords.map((c, idx) => {
+            const isSelected = idx === selectedIdx;
+            return (
+              <g
+                key={`${c.datum.label}-${idx}`}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() => setActiveIdx(idx)}
+                onClick={() => setActiveIdx(idx)}
+              >
+                <circle cx={c.x} cy={c.y} r="14" fill="transparent" />
+                <circle
+                  cx={c.x}
+                  cy={c.y}
+                  r={isSelected ? '5.5' : '4'}
+                  fill={isSelected ? '#FFCF95' : '#FFF0D9'}
+                  stroke="#723EC3"
+                  stroke-width="2.5"
+                />
+                {isSelected && (
+                  <g>
+                    <rect
+                      x={Math.min(w - 48, Math.max(4, c.x - 20))}
+                      y={Math.max(2, c.y - 24)}
+                      width="40"
+                      height="17"
+                      rx="8.5"
+                      fill="#723EC3"
+                    />
+                    <text
+                      x={Math.min(w - 28, Math.max(24, c.x))}
+                      y={Math.max(13, c.y - 12)}
+                      text-anchor="middle"
+                      font-size="9"
+                      font-weight="700"
+                      fill="#FFF0D9"
+                    >
+                      {c.datum.valueLabel ?? c.datum.value}
+                    </text>
+                  </g>
+                )}
+                <text
+                  x={c.x}
+                  y={h - 6}
+                  text-anchor="middle"
+                  font-size="9.5"
+                  font-weight={isSelected ? '700' : '500'}
+                  fill={isSelected ? '#FFCF95' : 'rgba(255,240,217,0.65)'}
+                >
+                  {c.datum.label}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Interactive responsive vertical capsule bar chart with hover/tap tooltips.
  */
 export function InteractiveBarChart({
   data,
@@ -242,7 +438,14 @@ export function DonutChart({
       <div class="donut-center-wrap">
         <div class="donut-box" role="img" aria-label={`${displayMain} ${displaySub}`}>
           <svg viewBox="0 0 140 140" class="donut-svg">
-            <circle cx="70" cy="70" r={radius} fill="none" stroke="#edeaff" stroke-width="16" />
+            <circle
+              cx="70"
+              cy="70"
+              r={radius}
+              fill="none"
+              stroke="rgba(255,240,217,0.12)"
+              stroke-width="16"
+            />
             {total > 0 &&
               segments
                 .filter((s) => s.value > 0)
@@ -345,7 +548,7 @@ export function HorizontalRankBars({
                 class="rank-fill"
                 style={{
                   width: `${Math.max(6, (r.value / max) * 100)}%`,
-                  backgroundColor: idx === 0 || active ? '#635bff' : '#a5a0ff',
+                  backgroundColor: idx === 0 || active ? '#FFCF95' : '#723EC3',
                 }}
               />
             </div>

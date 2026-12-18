@@ -15,6 +15,18 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Navy/Purple/Peach/Cream template, 12-col PageLayout, and Area Chart
+- Phase / tasks: P5 / P5-6e (template + color palette + 12-column fluid BentoGrid)
+- What changed:
+  - Created shared 12-column layout primitives (`src/components/PageLayout.tsx`: `BentoGrid`, `HeroPrimaryCard`, `HeroGaugeCard`, `EmptyState`) and applied across all 6 screens.
+  - Applied user's 4-color palette (`#333D6D` Deep Navy, `#723EC3` Royal Purple, `#FFCF95` Warm Peach, `#FFF0D9` Warm Cream) and dark-navy gym dashboard template (`src/styles.css`, `src/app.tsx`) with sticky full-height sidebar, compact tablet icon rail, and floating bottom pill bar on mobile (`<768px`).
+  - Added `InteractiveAreaChart` (glowing line/area chart with interactive hover/tap nodes) and `MiniSparkline` (4-card KPI strip) in `src/components/Charts.tsx`.
+  - Upgraded `ExpensesScreen` with hero mini-stats (`This Week`, `This Month`, `Biggest Category`), full `Recent Expenses` table with internal scroll, and `EmptyState` CTAs.
+- Files touched: `src/components/PageLayout.tsx`, `src/components/Charts.tsx`, `src/components/ExpensesScreen.tsx`, `src/components/CounterScreen.tsx`, `src/components/MembersScreen.tsx`, `src/components/ShiftsScreen.tsx`, `src/components/ReportsScreen.tsx`, `src/components/SettingsScreen.tsx`, `src/app.tsx`, `src/styles.css`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (34.90 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-19] Fluid responsive scaling, overlap fixes, and interactive charts
 - Phase / tasks: P5 / P5-6d (responsive layout polish + interactive charts)
 - What changed:

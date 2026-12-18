@@ -27,7 +27,14 @@ import type {
   User,
 } from '../types/schema';
 import { formatCentavos, toManilaDateString } from '../utils/format';
-import { ArcGauge, DonutChart, HorizontalRankBars, InteractiveBarChart, SplitBar } from './Charts';
+import {
+  ArcGauge,
+  DonutChart,
+  HorizontalRankBars,
+  InteractiveAreaChart,
+  InteractiveBarChart,
+  SplitBar,
+} from './Charts';
 
 interface ReportsScreenProps {
   currentUser: User;
@@ -54,7 +61,7 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
   const today = toManilaDateString();
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
-  const [chartView, setChartView] = useState<'days' | 'hours'>('days');
+  const [chartView, setChartView] = useState<'growth' | 'days' | 'hours'>('growth');
 
   const [entrances, setEntrances] = useState<Entrance[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
@@ -253,6 +260,13 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
               <div class="btn-group">
                 <button
                   type="button"
+                  class={`btn btn-sm btn-pill ${chartView === 'growth' ? 'btn-primary' : ''}`}
+                  onClick={() => setChartView('growth')}
+                >
+                  Trend
+                </button>
+                <button
+                  type="button"
                   class={`btn btn-sm btn-pill ${chartView === 'days' ? 'btn-primary' : ''}`}
                   onClick={() => setChartView('days')}
                 >
@@ -283,11 +297,19 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
               </div>
             </div>
 
-            <InteractiveBarChart
-              emptyText={`No entrances recorded in ${selectedMonth}.`}
-              unitLabel={chartView === 'days' ? 'visits' : 'visits'}
-              data={chartView === 'days' ? dayBars : hourBars}
-            />
+            {chartView === 'growth' ? (
+              <InteractiveAreaChart
+                emptyText={`No entrances recorded in ${selectedMonth}.`}
+                unitLabel="visits"
+                data={dayBars}
+              />
+            ) : (
+              <InteractiveBarChart
+                emptyText={`No entrances recorded in ${selectedMonth}.`}
+                unitLabel="visits"
+                data={chartView === 'days' ? dayBars : hourBars}
+              />
+            )}
           </section>
 
           <section class="card stack">
@@ -334,19 +356,19 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
                 {
                   label: 'Walk-ins',
                   value: daily.entranceCentavos,
-                  color: '#635bff',
+                  color: '#723EC3',
                   displayValue: formatCentavos(daily.entranceCentavos),
                 },
                 {
                   label: 'Memberships',
                   value: daily.membershipCentavos,
-                  color: '#111216',
+                  color: '#FFCF95',
                   displayValue: formatCentavos(daily.membershipCentavos),
                 },
                 {
                   label: 'Products',
                   value: daily.productsCentavos,
-                  color: '#a5a0ff',
+                  color: '#FFF0D9',
                   displayValue: formatCentavos(daily.productsCentavos),
                 },
               ]}

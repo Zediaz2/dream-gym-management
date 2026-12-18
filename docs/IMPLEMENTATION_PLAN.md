@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-19 · **Current phase:** Phase 6 · **Overall:** 44 / 70 tasks done
+**Last updated:** 2026-12-19 · **Current phase:** Phase 6 · **Overall:** 45 / 71 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -13,12 +13,12 @@
 | 2 | Members and check-in | 8 | 8 | Done |
 | 3 | Walk-ins, sales and payments | 6 | 6 | Done |
 | 4 | Shifts and cash count | 6 | 6 | Done |
-| 5 | Expenses and reports | 11 | 11 | Done |
+| 5 | Expenses and reports | 12 | 12 | Done |
 | 6 | Sync, owner remote access and backups | 7 | 0 | Not started |
 | 7 | Low-end hardening and QA | 7 | 0 | Not started |
 | 8 | Demo build and pitch | 5 | 0 | Not started |
 | 9 | Pilot and handover | 7 | 0 | Not started |
-| | **Total** | **70** | **44** | |
+| | **Total** | **71** | **45** | |
 
 Status values: Not started · In progress · Done · Blocked.
 Order matters: finish a phase's exit criteria before starting the next, unless the owner of the project decides otherwise.
@@ -95,6 +95,7 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 - [x] **P5-6b** Left-rail sidebar + 3-row Bento dashboard layout (brand card, stacked nav, bottom logout, top banner, 3 KPI cards with `Sparkline` & `SplitBar`, 2-col asymmetric workspace)
 - [x] **P5-6c** Reference-matched Charcoal + White + Electric Violet (`#635bff`) design system: narrow floating left icon rail, unified top header bar across all 6 screens, Violet hero + dark `ArcGauge` card, 4-card mini KPI strip, `PillBarChart`, and centered `DonutChart`
 - [x] **P5-6d** Responsive fluid scaling across all screen sizes, HTML+SVG centered gauge/donut overlays (eliminating text clipping), and interactive charts (`InteractiveBarChart`, interactive `DonutChart`, interactive `SplitBar`)
+- [x] **P5-6e** Shared `PageLayout` 12-column Bento Grid (`1536px+` 3-col, `1280px` 8/4, `1024px` 7/5, `<768px` floating bottom pill bar), Navy/Purple/Peach/Cream palette (`#333D6D`, `#723EC3`, `#FFCF95`, `#FFF0D9`), `InteractiveAreaChart`, `MiniSparkline`, `EmptyState`, and Expenses table
 - [x] **P5-7** CSV export for each report
 
 **Exit criteria:** report numbers match the raw records; Staff/Relief cannot open profit reports.

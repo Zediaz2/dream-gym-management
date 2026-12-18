@@ -481,17 +481,17 @@ export function MembersScreen({
                 {
                   label: STRINGS.members.statusActive,
                   value: statusCounts.active,
-                  color: '#635bff',
+                  color: '#723EC3',
                 },
                 {
                   label: STRINGS.members.statusExpiring,
                   value: statusCounts.expiring,
-                  color: '#c7c2ff',
+                  color: '#FFCF95',
                 },
                 {
                   label: STRINGS.members.statusExpired,
                   value: statusCounts.expired,
-                  color: '#111216',
+                  color: '#333D6D',
                 },
               ]}
             />
