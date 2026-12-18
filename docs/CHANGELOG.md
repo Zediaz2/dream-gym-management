@@ -15,6 +15,18 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Fluid responsive scaling, overlap fixes, and interactive charts
+- Phase / tasks: P5 / P5-6d (responsive layout polish + interactive charts)
+- What changed:
+  - Fixed SVG text overlap/clipping in `ArcGauge` and `DonutChart` by replacing SVG `<text>` with centered HTML overlays (`src/components/Charts.tsx`, `src/styles.css`).
+  - Replaced static SVG bar chart with `InteractiveBarChart`: responsive HTML+CSS capsule bars, Y-axis gridlines, hover/tap dark tooltips, and active bar inspection pills (no font-scaling distortion).
+  - Made `DonutChart`, `SplitBar`, and `HorizontalRankBars` interactive on hover/tap/focus.
+  - Made the layout fluid across mobile, tablet, laptop, and ultrawide (`minmax(0, 1fr)`, `clamp()` typography, symmetric `2×2` Settings grid, and matching Hero Row on `ExpensesScreen`).
+- Files touched: `src/components/Charts.tsx`, `src/components/ReportsScreen.tsx`, `src/components/ExpensesScreen.tsx`, `src/i18n/strings.ts`, `src/styles.css`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (32.32 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-19] Reference-matched Charcoal, White & Electric Violet design system
 - Phase / tasks: P5 / P5-6c (copied reference aesthetic consistently across all 6 screens)
 - What changed:

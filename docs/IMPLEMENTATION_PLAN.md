@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-19 · **Current phase:** Phase 6 · **Overall:** 43 / 69 tasks done
+**Last updated:** 2026-12-19 · **Current phase:** Phase 6 · **Overall:** 44 / 70 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -13,12 +13,12 @@
 | 2 | Members and check-in | 8 | 8 | Done |
 | 3 | Walk-ins, sales and payments | 6 | 6 | Done |
 | 4 | Shifts and cash count | 6 | 6 | Done |
-| 5 | Expenses and reports | 10 | 10 | Done |
+| 5 | Expenses and reports | 11 | 11 | Done |
 | 6 | Sync, owner remote access and backups | 7 | 0 | Not started |
 | 7 | Low-end hardening and QA | 7 | 0 | Not started |
 | 8 | Demo build and pitch | 5 | 0 | Not started |
 | 9 | Pilot and handover | 7 | 0 | Not started |
-| | **Total** | **69** | **43** | |
+| | **Total** | **70** | **44** | |
 
 Status values: Not started · In progress · Done · Blocked.
 Order matters: finish a phase's exit criteria before starting the next, unless the owner of the project decides otherwise.
@@ -94,6 +94,7 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 - [x] **P5-6a** Athletic Obsidian & Kinetic Emerald theme + zero-dependency SVG charts (`SplitBar`, `VerticalBarChart`, `DonutChart`, `HorizontalRankBars`) and 2-column Counter register layout
 - [x] **P5-6b** Left-rail sidebar + 3-row Bento dashboard layout (brand card, stacked nav, bottom logout, top banner, 3 KPI cards with `Sparkline` & `SplitBar`, 2-col asymmetric workspace)
 - [x] **P5-6c** Reference-matched Charcoal + White + Electric Violet (`#635bff`) design system: narrow floating left icon rail, unified top header bar across all 6 screens, Violet hero + dark `ArcGauge` card, 4-card mini KPI strip, `PillBarChart`, and centered `DonutChart`
+- [x] **P5-6d** Responsive fluid scaling across all screen sizes, HTML+SVG centered gauge/donut overlays (eliminating text clipping), and interactive charts (`InteractiveBarChart`, interactive `DonutChart`, interactive `SplitBar`)
 - [x] **P5-7** CSV export for each report
 
 **Exit criteria:** report numbers match the raw records; Staff/Relief cannot open profit reports.

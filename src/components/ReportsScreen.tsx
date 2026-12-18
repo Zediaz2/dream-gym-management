@@ -27,7 +27,7 @@ import type {
   User,
 } from '../types/schema';
 import { formatCentavos, toManilaDateString } from '../utils/format';
-import { ArcGauge, DonutChart, HorizontalRankBars, PillBarChart, SplitBar } from './Charts';
+import { ArcGauge, DonutChart, HorizontalRankBars, InteractiveBarChart, SplitBar } from './Charts';
 
 interface ReportsScreenProps {
   currentUser: User;
@@ -283,8 +283,9 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
               </div>
             </div>
 
-            <PillBarChart
+            <InteractiveBarChart
               emptyText={`No entrances recorded in ${selectedMonth}.`}
+              unitLabel={chartView === 'days' ? 'visits' : 'visits'}
               data={chartView === 'days' ? dayBars : hourBars}
             />
           </section>

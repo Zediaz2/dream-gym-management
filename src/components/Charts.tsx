@@ -1,3 +1,5 @@
+import { useState } from 'preact/hooks';
+
 export interface SplitSegment {
   label: string;
   value: number;
@@ -6,6 +8,7 @@ export interface SplitSegment {
 }
 
 export function SplitBar({ segments }: { segments: SplitSegment[] }) {
+  const [hovered, setHovered] = useState<string | null>(null);
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
 
   return (
@@ -16,34 +19,54 @@ export function SplitBar({ segments }: { segments: SplitSegment[] }) {
         ) : (
           segments
             .filter((s) => s.value > 0)
-            .map((s) => (
-              <div
-                key={s.label}
-                class="chart-split-seg"
-                style={{
-                  width: `${(s.value / total) * 100}%`,
-                  backgroundColor: s.color,
-                }}
-                title={`${s.label}: ${s.displayValue}`}
-              />
-            ))
+            .map((s) => {
+              const pct = Math.round((s.value / total) * 100);
+              const isDimmed = hovered !== null && hovered !== s.label;
+              return (
+                <div
+                  key={s.label}
+                  class="chart-split-seg"
+                  style={{
+                    width: `${(s.value / total) * 100}%`,
+                    backgroundColor: s.color,
+                    opacity: isDimmed ? 0.45 : 1,
+                  }}
+                  title={`${s.label}: ${s.displayValue} (${pct}%)`}
+                  onMouseEnter={() => setHovered(s.label)}
+                  onMouseLeave={() => setHovered(null)}
+                  onClick={() => setHovered((cur) => (cur === s.label ? null : s.label))}
+                />
+              );
+            })
         )}
       </div>
       <div class="chart-legend">
-        {segments.map((s) => (
-          <span key={s.label} class="chart-legend-item">
-            <span class="chart-dot" style={{ backgroundColor: s.color }} />
-            <span>{s.label}:</span>
-            <strong>{s.displayValue}</strong>
-          </span>
-        ))}
+        {segments.map((s) => {
+          const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
+          const active = hovered === s.label;
+          return (
+            <button
+              key={s.label}
+              type="button"
+              class={`chart-legend-btn ${active ? 'chart-legend-btn-active' : ''}`}
+              onMouseEnter={() => setHovered(s.label)}
+              onMouseLeave={() => setHovered(null)}
+              onClick={() => setHovered((cur) => (cur === s.label ? null : s.label))}
+            >
+              <span class="chart-dot" style={{ backgroundColor: s.color }} />
+              <span>{s.label}:</span>
+              <strong>{s.displayValue}</strong>
+              {total > 0 && <span class="muted">({pct}%)</span>}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 /**
- * Semi-circular arc gauge matching the dark "Monthly goal" card in the reference UI.
+ * Semi-circular arc gauge using crisp SVG arc + centered HTML overlay (never clips text).
  */
 export function ArcGauge({
   percent,
@@ -55,37 +78,41 @@ export function ArcGauge({
   subText: string;
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
-  const r = 46;
-  const cx = 60;
-  const cy = 58;
+  const r = 74;
+  const cx = 90;
+  const cy = 86;
   const arcLen = Math.PI * r;
   const dash = (clamped / 100) * arcLen;
 
   return (
-    <div class="gauge-wrap">
-      <svg viewBox="0 0 120 72" class="gauge-svg" role="img" aria-label={`${valueText} ${subText}`}>
+    <div class="gauge-wrap" role="img" aria-label={`${valueText} ${subText}`}>
+      <svg viewBox="0 0 180 100" class="gauge-svg">
+        <defs>
+          <linearGradient id="dgGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#8b84ff" />
+            <stop offset="100%" stop-color="#635bff" />
+          </linearGradient>
+        </defs>
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
           stroke="rgba(255,255,255,0.14)"
-          strokeWidth="10"
-          strokeLinecap="round"
+          stroke-width="14"
+          stroke-linecap="round"
         />
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
-          stroke="#635bff"
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={`${dash} ${arcLen}`}
+          stroke="url(#dgGaugeGrad)"
+          stroke-width="14"
+          stroke-linecap="round"
+          stroke-dasharray={`${dash} ${arcLen}`}
         />
-        <text x={cx} y="49" textAnchor="middle" fontSize="20" fontWeight="800" fill="#ffffff">
-          {valueText}
-        </text>
-        <text x={cx} y="63" textAnchor="middle" fontSize="7.5" fontWeight="500" fill="#9ca3af">
-          {subText}
-        </text>
       </svg>
+      <div class="gauge-overlay">
+        <strong class="gauge-value">{valueText}</strong>
+        <span class="gauge-sub">{subText}</span>
+      </div>
     </div>
   );
 }
@@ -98,93 +125,84 @@ export interface BarDatum {
 }
 
 /**
- * Capsule pill vertical bar chart matching "Weekly attendance" in the reference UI.
+ * Interactive responsive vertical capsule bar chart with hover/tap tooltips,
+ * Y-axis gridlines, and crisp HTML typography (never stretches or distorts fonts).
  */
-export function PillBarChart({
+export function InteractiveBarChart({
   data,
-  height = 176,
+  unitLabel = 'visits',
   emptyText = 'No data yet',
 }: {
   data: BarDatum[];
-  height?: number;
+  unitLabel?: string;
   emptyText?: string;
 }) {
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+
   if (data.length === 0) {
     return <p class="muted">{emptyText}</p>;
   }
 
   const maxVal = Math.max(1, ...data.map((d) => d.value));
-  const minSlots = Math.max(7, data.length);
-  const width = Math.max(360, minSlots * 50);
-  const padTop = 30;
-  const padBottom = 26;
-  const plotHeight = height - padTop - padBottom;
-  const slotWidth = width / minSlots;
-  const barWidth = 22;
+  const midVal = Math.ceil(maxVal / 2);
+  const selectedIdx =
+    activeIdx !== null && activeIdx < data.length ? activeIdx : data.findIndex((d) => d.highlight);
+  const activeDatum = selectedIdx >= 0 ? data[selectedIdx] : data[data.length - 1];
 
   return (
-    <div class="chart-scroll">
-      <svg viewBox={`0 0 ${width} ${height}`} class="chart-svg" role="img" aria-label="Bar chart">
-        {data.map((d, i) => {
-          const x = i * slotWidth + (slotWidth - barWidth) / 2;
-          const barH = d.value > 0 ? Math.max(10, (d.value / maxVal) * plotHeight) : 0;
-          const y = padTop + plotHeight - barH;
-          const fill = d.highlight ? '#635bff' : '#9b95ff';
-          const bgCapH = Math.max(barH + 18, plotHeight * 0.68);
-          const bgCapY = padTop + plotHeight - bgCapH;
+    <div class="ibar-container">
+      <div class="ibar-status-row">
+        <span class="muted">Tap or hover a bar to inspect</span>
+        {activeDatum && (
+          <span class="ibar-active-pill">
+            <strong>{activeDatum.label}</strong> · {activeDatum.valueLabel ?? activeDatum.value}{' '}
+            {unitLabel}
+          </span>
+        )}
+      </div>
 
-          return (
-            <g key={d.label}>
-              <rect x={x} y={bgCapY} width={barWidth} height={bgCapH} rx="8" fill="#f0efff" />
-              {barH > 0 && <rect x={x} y={y} width={barWidth} height={barH} rx="8" fill={fill} />}
-              {d.highlight && d.value > 0 && (
-                <g>
-                  <rect
-                    x={x + barWidth / 2 - 20}
-                    y={Math.max(2, y - 24)}
-                    width="40"
-                    height="18"
-                    rx="9"
-                    fill="#111216"
-                  />
-                  <text
-                    x={x + barWidth / 2}
-                    y={Math.max(14, y - 12)}
-                    textAnchor="middle"
-                    fontSize="9"
-                    fontWeight="700"
-                    fill="#ffffff"
-                  >
-                    {d.valueLabel ?? d.value}
-                  </text>
-                </g>
-              )}
-              {!d.highlight && d.value > 0 && (
-                <text
-                  x={x + barWidth / 2}
-                  y={y - 6}
-                  textAnchor="middle"
-                  fontSize="9.5"
-                  fontWeight="700"
-                  fill="#64748b"
+      <div class="ibar-plot-wrap">
+        <div class="ibar-yaxis" aria-hidden="true">
+          <span>{maxVal}</span>
+          <span>{midVal}</span>
+          <span>0</span>
+        </div>
+
+        <div class="ibar-grid">
+          <div class="ibar-gridline ibar-gridline-top" />
+          <div class="ibar-gridline ibar-gridline-mid" />
+          <div class="ibar-gridline ibar-gridline-bot" />
+
+          <div class="ibar-bars">
+            {data.map((d, i) => {
+              const pct = d.value > 0 ? Math.max(8, Math.round((d.value / maxVal) * 100)) : 0;
+              const isSelected = selectedIdx === i;
+              return (
+                <button
+                  key={d.label}
+                  type="button"
+                  class={`ibar-col ${isSelected ? 'ibar-col-active' : ''}`}
+                  aria-label={`${d.label}: ${d.valueLabel ?? d.value} ${unitLabel}`}
+                  onMouseEnter={() => setActiveIdx(i)}
+                  onFocus={() => setActiveIdx(i)}
+                  onClick={() => setActiveIdx(i)}
                 >
-                  {d.valueLabel ?? d.value}
-                </text>
-              )}
-              <text
-                x={x + barWidth / 2}
-                y={height - 6}
-                textAnchor="middle"
-                fontSize="10.5"
-                fontWeight={d.highlight ? '700' : '500'}
-                fill={d.highlight ? '#111216' : '#6b7280'}
-              >
-                {d.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+                  <span class={`ibar-tooltip ${isSelected ? 'ibar-tooltip-show' : ''}`}>
+                    {d.valueLabel ?? d.value}
+                  </span>
+                  <div class="ibar-track">
+                    <div
+                      class={`ibar-fill ${d.highlight || isSelected ? 'ibar-fill-peak' : ''}`}
+                      style={{ height: `${pct}%` }}
+                    />
+                  </div>
+                  <span class="ibar-label">{d.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -196,7 +214,7 @@ export interface DonutSegment {
 }
 
 /**
- * Clean centered donut chart matching "Membership mix" in the reference UI.
+ * Interactive Donut Chart with SVG ring + centered HTML readout + hoverable slice/legend.
  */
 export function DonutChart({
   segments,
@@ -207,51 +225,77 @@ export function DonutChart({
   centerLabel: string | number;
   centerSublabel: string;
 }) {
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
-  const radius = 44;
+  const radius = 50;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
+
+  const activeSeg = segments.find((s) => s.label === activeLabel);
+  const displayMain = activeSeg ? activeSeg.value : centerLabel;
+  const displaySub = activeSeg
+    ? `${activeSeg.label} (${total > 0 ? Math.round((activeSeg.value / total) * 100) : 0}%)`
+    : centerSublabel;
 
   return (
     <div class="donut-stack">
       <div class="donut-center-wrap">
-        <svg viewBox="0 0 120 120" class="donut-svg" role="img" aria-label={centerSublabel}>
-          <circle cx="60" cy="60" r={radius} fill="none" stroke="#edeaff" strokeWidth="14" />
-          {total > 0 &&
-            segments
-              .filter((s) => s.value > 0)
-              .map((s) => {
-                const dash = (s.value / total) * circumference;
-                const currentOffset = offset;
-                offset += dash;
-                return (
-                  <circle
-                    key={s.label}
-                    cx="60"
-                    cy="60"
-                    r={radius}
-                    fill="none"
-                    stroke={s.color}
-                    strokeWidth="14"
-                    strokeDasharray={`${dash} ${circumference - dash}`}
-                    strokeDashoffset={-currentOffset}
-                    transform="rotate(-90 60 60)"
-                  />
-                );
-              })}
-          <text x="60" y="57" textAnchor="middle" fontSize="20" fontWeight="800" fill="#111216">
-            {centerLabel}
-          </text>
-          <text x="60" y="72" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#6b7280">
-            {centerSublabel}
-          </text>
-        </svg>
+        <div class="donut-box" role="img" aria-label={`${displayMain} ${displaySub}`}>
+          <svg viewBox="0 0 140 140" class="donut-svg">
+            <circle cx="70" cy="70" r={radius} fill="none" stroke="#edeaff" stroke-width="16" />
+            {total > 0 &&
+              segments
+                .filter((s) => s.value > 0)
+                .map((s) => {
+                  const dash = (s.value / total) * circumference;
+                  const currentOffset = offset;
+                  offset += dash;
+                  const isActive = activeLabel === s.label;
+                  const isDimmed = activeLabel !== null && !isActive;
+                  return (
+                    <circle
+                      key={s.label}
+                      cx="70"
+                      cy="70"
+                      r={radius}
+                      fill="none"
+                      stroke={s.color}
+                      stroke-width={isActive ? '20' : '16'}
+                      stroke-dasharray={`${dash} ${circumference - dash}`}
+                      stroke-dashoffset={-currentOffset}
+                      transform="rotate(-90 70 70)"
+                      style={{
+                        cursor: 'pointer',
+                        opacity: isDimmed ? 0.4 : 1,
+                        transition: 'stroke-width 150ms ease, opacity 150ms ease',
+                      }}
+                      onMouseEnter={() => setActiveLabel(s.label)}
+                      onMouseLeave={() => setActiveLabel(null)}
+                      onClick={() => setActiveLabel((cur) => (cur === s.label ? null : s.label))}
+                    />
+                  );
+                })}
+          </svg>
+          <div class="donut-overlay">
+            <strong class="donut-value">{displayMain}</strong>
+            <span class="donut-sub">{displaySub}</span>
+          </div>
+        </div>
       </div>
+
       <div class="donut-legend-list">
         {segments.map((s) => {
           const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
+          const isActive = activeLabel === s.label;
           return (
-            <div key={s.label} class="donut-legend-row">
+            <button
+              key={s.label}
+              type="button"
+              class={`donut-legend-row ${isActive ? 'donut-legend-row-active' : ''}`}
+              onMouseEnter={() => setActiveLabel(s.label)}
+              onMouseLeave={() => setActiveLabel(null)}
+              onClick={() => setActiveLabel((cur) => (cur === s.label ? null : s.label))}
+            >
               <span class="chart-legend-item">
                 <span class="chart-dot" style={{ backgroundColor: s.color }} />
                 <span>{s.label}</span>
@@ -259,7 +303,7 @@ export function DonutChart({
               <strong>
                 {s.value} <span class="muted">({pct}%)</span>
               </strong>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -274,31 +318,40 @@ export function HorizontalRankBars({
   rows: Array<{ label: string; value: number; rightLabel: string }>;
   emptyText?: string;
 }) {
+  const [hovered, setHovered] = useState<string | null>(null);
   if (rows.length === 0) return <p class="muted">{emptyText}</p>;
   const max = Math.max(1, ...rows.map((r) => r.value));
 
   return (
     <div class="rank-list">
-      {rows.map((r, idx) => (
-        <div key={r.label} class="rank-row">
-          <div class="list-row-plain">
-            <span class="rank-label-row">
-              <span class="rank-badge">{String(idx + 1).padStart(2, '0')}</span>
-              <strong>{r.label}</strong>
-            </span>
-            <span class="muted">{r.rightLabel}</span>
+      {rows.map((r, idx) => {
+        const active = hovered === r.label;
+        return (
+          <div
+            key={r.label}
+            class={`rank-row ${active ? 'rank-row-active' : ''}`}
+            onMouseEnter={() => setHovered(r.label)}
+            onMouseLeave={() => setHovered(null)}
+          >
+            <div class="list-row-plain">
+              <span class="rank-label-row">
+                <span class="rank-badge">{String(idx + 1).padStart(2, '0')}</span>
+                <strong>{r.label}</strong>
+              </span>
+              <span class="muted">{r.rightLabel}</span>
+            </div>
+            <div class="rank-track">
+              <div
+                class="rank-fill"
+                style={{
+                  width: `${Math.max(6, (r.value / max) * 100)}%`,
+                  backgroundColor: idx === 0 || active ? '#635bff' : '#a5a0ff',
+                }}
+              />
+            </div>
           </div>
-          <div class="rank-track">
-            <div
-              class="rank-fill"
-              style={{
-                width: `${Math.max(6, (r.value / max) * 100)}%`,
-                backgroundColor: idx === 0 ? '#635bff' : '#a5a0ff',
-              }}
-            />
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

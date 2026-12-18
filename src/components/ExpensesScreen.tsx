@@ -5,7 +5,7 @@ import { STRINGS } from '../i18n/strings';
 import { recordExpense, voidExpense } from '../services/expenses';
 import type { Expense, ExpenseCategory, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
-import { HorizontalRankBars } from './Charts';
+import { ArcGauge, HorizontalRankBars } from './Charts';
 
 interface ExpensesScreenProps {
   currentUser: User;
@@ -110,8 +110,59 @@ export function ExpensesScreen({ currentUser, openShiftRecord }: ExpensesScreenP
     }
   }
 
+  const tillCentavos = useMemo(
+    () =>
+      activeExpenses.filter((e) => e.paidFromTill).reduce((sum, e) => sum + e.amountCentavos, 0),
+    [activeExpenses],
+  );
+  const tillSharePct = totalCentavos > 0 ? Math.round((tillCentavos / totalCentavos) * 100) : 0;
+
   return (
     <div class="stack">
+      {/* Consistent Hero Row matching all screens */}
+      <section class="hero-row">
+        <div class="hero-violet-card">
+          <div class="stack">
+            <span class="hero-pill-tag">● Expense Tracker</span>
+            <h2 class="hero-big-title">Total Expenses: {formatCentavos(totalCentavos)}</h2>
+            <p class="muted">
+              Record restocking, utilities, rent, salary, and repairs. Check &ldquo;Paid from cash
+              till&rdquo; to deduct from the active shift.
+            </p>
+          </div>
+          <div class="btn-group">
+            <span class="hero-pill-tag">{activeExpenses.length} active entries</span>
+            <span class="hero-pill-tag">From Till: {formatCentavos(tillCentavos)}</span>
+          </div>
+        </div>
+
+        <div class="hero-dark-card">
+          <div class="list-row-plain">
+            <strong>Paid From Till Share</strong>
+            <span class="muted">{openShiftRecord ? 'Shift Open' : 'No Shift'}</span>
+          </div>
+          <ArcGauge
+            percent={tillSharePct}
+            valueText={`${tillSharePct}%`}
+            subText={`${formatCentavos(tillCentavos)} of ${formatCentavos(totalCentavos)}`}
+          />
+          <div class="hero-dark-metrics">
+            <div>
+              <strong>{formatCentavos(tillCentavos)}</strong>
+              <span>From Till</span>
+            </div>
+            <div>
+              <strong>{formatCentavos(totalCentavos - tillCentavos)}</strong>
+              <span>External</span>
+            </div>
+            <div>
+              <strong>{activeExpenses.length}</strong>
+              <span>Entries</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {notice && <p class="alert-success">{notice}</p>}
       {error && <p class="alert-error">{error}</p>}
 
