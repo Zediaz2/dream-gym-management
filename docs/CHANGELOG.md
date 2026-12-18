@@ -15,6 +15,16 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Move Settings Recent Audit Log into a modal
+- Phase / tasks: P5 / P5-6e (Settings whitespace fix)
+- What changed:
+  - Moved the `Recent Audit Log` list in `src/components/SettingsScreen.tsx` into a modal dialog opened via `Audit Log (N)` button in `Staff & Relief Accounts` (supports `Escape` key and backdrop click to close), eliminating the tall empty space in the other columns.
+  - Added `.modal-backdrop`, `.modal-card`, and `.modal-scroll-body` styles in `src/styles.css`.
+- Files touched: `src/components/SettingsScreen.tsx`, `src/styles.css`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (35.88 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-19] Uniform 4-card KPI Strip & hero overlap fix across all screens
 - Phase / tasks: P5 / P5-6e (follow-up fix for Members, Shifts, Expenses, Reports, Settings)
 - What changed:

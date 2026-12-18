@@ -49,10 +49,20 @@ export function SettingsScreen({
   const [newUserPin, setNewUserPin] = useState('');
 
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
+  const [showAuditModal, setShowAuditModal] = useState(false);
 
   useEffect(() => {
-    auditRepo.getRecent(15).then(setAuditEntries).catch(console.error);
+    auditRepo.getRecent(30).then(setAuditEntries).catch(console.error);
   }, [settings, products, users]);
+
+  useEffect(() => {
+    if (!showAuditModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowAuditModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAuditModal]);
 
   if (!hasPermission(currentUser.role, 'edit_settings')) {
     return (
@@ -295,8 +305,17 @@ export function SettingsScreen({
       </div>
 
       <div class="bento-col-aside">
-        <section class="card stack">
-          <h2>{STRINGS.settings.usersHeading}</h2>
+        <section class="card stack bento-card-grow">
+          <div class="list-row-plain">
+            <h2>{STRINGS.settings.usersHeading}</h2>
+            <button
+              type="button"
+              class="btn btn-sm btn-pill"
+              onClick={() => setShowAuditModal(true)}
+            >
+              Audit Log ({auditEntries.length})
+            </button>
+          </div>
           <form onSubmit={handleAddUser} class="stack">
             <input
               type="text"
@@ -346,26 +365,50 @@ export function SettingsScreen({
             ))}
           </ul>
         </section>
-
-        <section class="card stack">
-          <h2>{STRINGS.settings.auditHeading}</h2>
-          {auditEntries.length === 0 ? (
-            <p class="muted">{STRINGS.settings.noAudit}</p>
-          ) : (
-            <ul class="list">
-              {auditEntries.map((entry) => (
-                <li key={entry.id} class="list-row">
-                  <div>
-                    <strong>{entry.action}</strong> by {entry.userName}
-                    {entry.details ? ` — ${entry.details}` : ''}
-                    <div class="muted">{formatManilaDateTime(entry.timestamp)}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
+
+      {showAuditModal && (
+        <div
+          class="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="audit-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAuditModal(false);
+          }}
+        >
+          <div class="modal-card stack">
+            <div class="list-row-plain">
+              <h2 id="audit-modal-title">{STRINGS.settings.auditHeading}</h2>
+              <button
+                type="button"
+                class="btn btn-sm btn-pill"
+                aria-label="Close audit log"
+                onClick={() => setShowAuditModal(false)}
+              >
+                ✕ Close
+              </button>
+            </div>
+            {auditEntries.length === 0 ? (
+              <p class="muted">{STRINGS.settings.noAudit}</p>
+            ) : (
+              <div class="modal-scroll-body">
+                <ul class="list">
+                  {auditEntries.map((entry) => (
+                    <li key={entry.id} class="list-row">
+                      <div>
+                        <strong>{entry.action}</strong> by {entry.userName} ({entry.userRole})
+                        {entry.details ? ` — ${entry.details}` : ''}
+                        <div class="muted">{formatManilaDateTime(entry.timestamp)}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </BentoGrid>
   );
 }
