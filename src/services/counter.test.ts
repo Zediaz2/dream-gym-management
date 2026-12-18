@@ -4,6 +4,7 @@ import { DB_NAME, resetDbConnectionForTests } from '../db/idb';
 import { auditRepo, entrancesRepo, salesRepo } from '../db/repositories';
 import { createInitialOwner, createUserByOwner } from './admin';
 import { approveVoid, recordCounterTransaction, requestVoid } from './counter';
+import { openShift } from './shifts';
 
 describe('counter and void services', () => {
   beforeEach(async () => {
@@ -27,6 +28,8 @@ describe('counter and void services', () => {
       role: 'relief',
       pin: '9999',
     });
+
+    await openShift(staff, 50000);
 
     const tx = await recordCounterTransaction(staff, {
       walkinKind: 'walkin_regular',

@@ -21,6 +21,7 @@ import type {
   PaymentMethod,
   Product,
   Sale,
+  Shift,
   User,
 } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, toManilaDateString } from '../utils/format';
@@ -29,9 +30,17 @@ interface CounterScreenProps {
   currentUser: User;
   settings: GymSettings;
   products: Product[];
+  openShiftRecord: Shift | null;
+  onGoToShifts: () => void;
 }
 
-export function CounterScreen({ currentUser, settings, products }: CounterScreenProps) {
+export function CounterScreen({
+  currentUser,
+  settings,
+  products,
+  openShiftRecord,
+  onGoToShifts,
+}: CounterScreenProps) {
   const today = toManilaDateString();
   const activeProducts = useMemo(() => products.filter((p) => p.active), [products]);
 
@@ -177,6 +186,17 @@ export function CounterScreen({ currentUser, settings, products }: CounterScreen
     <div class="stack">
       <section class="card stack">
         <h1>{STRINGS.counter.title}</h1>
+        {!openShiftRecord && (
+          <div class="expired-box">
+            <strong>{STRINGS.counter.noShiftTitle}</strong>
+            <span class="muted">{STRINGS.counter.noShiftHint}</span>
+            <div class="btn-group">
+              <button type="button" class="btn btn-primary" onClick={onGoToShifts}>
+                {STRINGS.counter.openShiftNowBtn}
+              </button>
+            </div>
+          </div>
+        )}
         {notice && <p class="alert-success">{notice}</p>}
         {error && <p class="alert-error">{error}</p>}
 
@@ -286,7 +306,7 @@ export function CounterScreen({ currentUser, settings, products }: CounterScreen
           <button
             type="button"
             class="btn btn-primary btn-lg"
-            disabled={!walkinKind && saleItems.length === 0}
+            disabled={!openShiftRecord || (!walkinKind && saleItems.length === 0)}
             onClick={handleCharge}
           >
             {STRINGS.counter.chargeBtnPrefix} {formatCentavos(totals.totalCentavos)}

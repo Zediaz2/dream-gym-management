@@ -9,6 +9,7 @@ import {
 import { calculateCartTotals } from '../domain/counter';
 import type { Entrance, PaymentMethod, Sale, SaleItem, User } from '../types/schema';
 import { createId } from '../utils/format';
+import { getOpenShiftOrThrow } from './shifts';
 
 export type VoidTargetType = 'entrance' | 'sale' | 'membership_payment';
 
@@ -40,7 +41,7 @@ export async function recordCounterTransaction(
   }
 
   const now = new Date().toISOString();
-  const shiftId = input.shiftId ?? 'unassigned';
+  const shiftId = input.shiftId ?? (await getOpenShiftOrThrow()).id;
   const cleanRef = input.gcashRef?.trim() || undefined;
 
   let entrance: Entrance | undefined;

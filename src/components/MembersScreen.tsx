@@ -21,6 +21,7 @@ import type {
   Member,
   MembershipPayment,
   PaymentMethod,
+  Shift,
   User,
 } from '../types/schema';
 import {
@@ -34,6 +35,8 @@ interface MembersScreenProps {
   currentUser: User;
   settings: GymSettings;
   members: Member[];
+  openShiftRecord: Shift | null;
+  onGoToShifts: () => void;
   onMemberSaved: (member: Member) => void;
   onMembersImported: (imported: Member[]) => void;
 }
@@ -44,6 +47,8 @@ export function MembersScreen({
   currentUser,
   settings,
   members,
+  openShiftRecord,
+  onGoToShifts,
   onMemberSaved,
   onMembersImported,
 }: MembersScreenProps) {
@@ -280,6 +285,17 @@ export function MembersScreen({
 
         {notice && <p class="alert-success">{notice}</p>}
         {error && <p class="alert-error">{error}</p>}
+        {!openShiftRecord && (
+          <div class="expired-box">
+            <strong>{STRINGS.counter.noShiftTitle}</strong>
+            <span class="muted">{STRINGS.counter.noShiftHint}</span>
+            <div class="btn-group">
+              <button type="button" class="btn btn-primary" onClick={onGoToShifts}>
+                {STRINGS.counter.openShiftNowBtn}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {showForm && (

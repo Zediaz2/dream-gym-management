@@ -2,12 +2,14 @@ import {
   DEFAULT_SETTINGS,
   type AuditLogEntry,
   type Entrance,
+  type Expense,
   type GymSettings,
   type Member,
   type MembershipPayment,
   type Product,
   type Role,
   type Sale,
+  type Shift,
   type User,
 } from '../types/schema';
 import { createId } from '../utils/format';
@@ -41,6 +43,22 @@ export const membershipPaymentsRepo = {
   getAll: () => getAllRecords<MembershipPayment>('membershipPayments'),
   getById: (id: string) => getRecord<MembershipPayment>('membershipPayments', id),
   save: (payment: MembershipPayment) => putRecord<MembershipPayment>('membershipPayments', payment),
+};
+
+export const expensesRepo = {
+  getAll: () => getAllRecords<Expense>('expenses'),
+  getById: (id: string) => getRecord<Expense>('expenses', id),
+  save: (expense: Expense) => putRecord<Expense>('expenses', expense),
+};
+
+export const shiftsRepo = {
+  getAll: () => getAllRecords<Shift>('shifts'),
+  getById: (id: string) => getRecord<Shift>('shifts', id),
+  save: (shift: Shift) => putRecord<Shift>('shifts', shift),
+  async getOpenShift(): Promise<Shift | undefined> {
+    const all = await getAllRecords<Shift>('shifts');
+    return all.find((s) => s.status === 'open');
+  },
 };
 
 export const settingsRepo = {

@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-18 · **Current phase:** Phase 4 · **Overall:** 27 / 66 tasks done
+**Last updated:** 2026-12-18 · **Current phase:** Phase 5 · **Overall:** 33 / 66 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -12,13 +12,13 @@
 | 1 | Core data, auth and roles | 7 | 7 | Done |
 | 2 | Members and check-in | 8 | 8 | Done |
 | 3 | Walk-ins, sales and payments | 6 | 6 | Done |
-| 4 | Shifts and cash count | 6 | 0 | Not started |
+| 4 | Shifts and cash count | 6 | 6 | Done |
 | 5 | Expenses and reports | 7 | 0 | Not started |
 | 6 | Sync, owner remote access and backups | 7 | 0 | Not started |
 | 7 | Low-end hardening and QA | 7 | 0 | Not started |
 | 8 | Demo build and pitch | 5 | 0 | Not started |
 | 9 | Pilot and handover | 7 | 0 | Not started |
-| | **Total** | **66** | **27** | |
+| | **Total** | **66** | **33** | |
 
 Status values: Not started · In progress · Done · Blocked.
 Order matters: finish a phase's exit criteria before starting the next, unless the owner of the project decides otherwise.
@@ -74,12 +74,12 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 
 ## Phase 4 — Shifts and cash count
 **Goal:** catch missing cash and make each shift accountable.
-- [ ] **P4-1** Open shift with starting cash
-- [ ] **P4-2** Expected cash calculation (starting + cash sales − cash expenses)
-- [ ] **P4-3** Close shift with counted cash and variance
-- [ ] **P4-4** Separate GCash total per shift for matching with the GCash app
-- [ ] **P4-5** Block transactions when no shift is open; record who ran the shift (Staff or Relief)
-- [ ] **P4-6** Shift history and variances (Owner view)
+- [x] **P4-1** Open shift with starting cash
+- [x] **P4-2** Expected cash calculation (starting + cash sales − cash expenses)
+- [x] **P4-3** Close shift with counted cash and variance
+- [x] **P4-4** Separate GCash total per shift for matching with the GCash app
+- [x] **P4-5** Block transactions when no shift is open; record who ran the shift (Staff or Relief)
+- [x] **P4-6** Shift history and variances (Owner view)
 
 **Exit criteria:** a shift can be opened, run, and closed with the correct variance.
 

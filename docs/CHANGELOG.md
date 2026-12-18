@@ -15,6 +15,17 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-18] Phase 4 shifts, expected cash, variance, and shift guard
+- Phase / tasks: P4 / P4-1, P4-2, P4-3, P4-4, P4-5, P4-6
+- What changed:
+  - Added pure shift cash/GCash/Maya/expense/variance calculation (`src/domain/shifts.ts`).
+  - Added `shiftsRepo` and `expensesRepo` (`src/db/repositories.ts`) and shift services (`src/services/shifts.ts`) for opening with starting cash, live expected cash, closing with counted cash and variance, and `getOpenShiftOrThrow()` blocking counter/member transactions when no shift is open.
+  - Built `ShiftsScreen` (`src/components/ShiftsScreen.tsx`) with Open Shift, live till/GCash breakdown, Close Shift, and Owner-only Shift History & Variances, plus no-open-shift banners on `CounterScreen` and `MembersScreen`.
+- Files touched: `src/domain/shifts.ts`, `src/domain/shifts.test.ts`, `src/db/repositories.ts`, `src/services/shifts.ts`, `src/services/shifts.test.ts`, `src/services/counter.ts`, `src/services/counter.test.ts`, `src/services/members.ts`, `src/services/members.test.ts`, `src/components/ShiftsScreen.tsx`, `src/components/CounterScreen.tsx`, `src/components/MembersScreen.tsx`, `src/i18n/strings.ts`, `src/app.tsx`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (22.29 KB gzip / 300 KB max), `npm test` (23/23 passed across 10 test files), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 5 (`P5-1` expense entry).
+
 ## [2026-12-18] UI polish: floating pill navigation bar and cohesive design system
 - Phase / tasks: P1 / P1-6a (user-requested UI polish)
 - What changed:

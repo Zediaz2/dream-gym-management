@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DB_NAME, resetDbConnectionForTests } from '../db/idb';
 import { createInitialOwner } from './admin';
+import { openShift } from './shifts';
 import {
   chargeWalkinForExpiredMember,
   checkInMember,
@@ -24,6 +25,7 @@ describe('member services', () => {
 
   it('checks in active members, blocks expired members, and supports renew or walk-in', async () => {
     const owner = await createInitialOwner('Kuya Orlie', '1234');
+    await openShift(owner, 0);
     const today = '2026-12-18';
 
     const activeMember = await saveMember(owner, {

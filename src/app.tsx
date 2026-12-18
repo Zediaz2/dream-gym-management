@@ -4,12 +4,14 @@ import { CounterScreen } from './components/CounterScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { MembersScreen } from './components/MembersScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+import { ShiftsScreen } from './components/ShiftsScreen';
 import {
   auditRepo,
   createAuditActor,
   membersRepo,
   productsRepo,
   settingsRepo,
+  shiftsRepo,
   usersRepo,
 } from './db/repositories';
 import { STRINGS } from './i18n/strings';
@@ -18,6 +20,7 @@ import {
   type GymSettings,
   type Member,
   type Product,
+  type Shift,
   type User,
 } from './types/schema';
 
@@ -31,22 +34,26 @@ export function App() {
   const [members, setMembers] = useState<Member[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<GymSettings>(DEFAULT_SETTINGS);
+  const [openShiftRecord, setOpenShiftRecord] = useState<Shift | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('counter');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     async function loadInitial() {
-      const [loadedUsers, loadedMembers, loadedSettings, loadedProducts] = await Promise.all([
-        usersRepo.getAll(),
-        membersRepo.getAll(),
-        settingsRepo.get(),
-        productsRepo.getAll(),
-      ]);
+      const [loadedUsers, loadedMembers, loadedSettings, loadedProducts, loadedOpenShift] =
+        await Promise.all([
+          usersRepo.getAll(),
+          membersRepo.getAll(),
+          settingsRepo.get(),
+          productsRepo.getAll(),
+          shiftsRepo.getOpenShift(),
+        ]);
       setUsers(loadedUsers);
       setMembers(loadedMembers);
       setSettings(loadedSettings);
       setProducts(loadedProducts);
+      setOpenShiftRecord(loadedOpenShift ?? null);
 
       const savedId = sessionStorage.getItem(SESSION_KEY);
       if (savedId) {
@@ -231,7 +238,21 @@ export function App() {
 
       <main class="shell">
         {activeTab === 'counter' ? (
-          <CounterScreen currentUser={currentUser} settings={settings} products={products} />
+          <CounterScreen
+            currentUser={currentUser}
+            settings={settings}
+            products={products}
+            openShiftRecord={openShiftRecord}
+            onGoToShifts={() => selectTab('shifts')}
+          />
+        ) : activeTab === 'shifts' ? (
+          <ShiftsScreen
+            currentUser={currentUser}
+            settings={settings}
+            users={users}
+            openShiftRecord={openShiftRecord}
+            onShiftChanged={setOpenShiftRecord}
+          />
         ) : activeTab === 'settings' ? (
           <SettingsScreen
             currentUser={currentUser}
@@ -247,6 +268,8 @@ export function App() {
             currentUser={currentUser}
             settings={settings}
             members={members}
+            openShiftRecord={openShiftRecord}
+            onGoToShifts={() => selectTab('shifts')}
             onMemberSaved={upsertMember}
             onMembersImported={appendImportedMembers}
           />

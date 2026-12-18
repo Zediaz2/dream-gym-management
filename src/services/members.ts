@@ -21,6 +21,7 @@ import type {
   User,
 } from '../types/schema';
 import { createId, toManilaDateString } from '../utils/format';
+import { getOpenShiftOrThrow } from './shifts';
 
 export async function saveMember(
   actor: User,
@@ -89,7 +90,7 @@ export async function checkInMember(
   member: Member,
   settings: GymSettings,
   todayDate = toManilaDateString(),
-  shiftId = 'unassigned',
+  shiftId?: string,
 ): Promise<Entrance> {
   assertPermission(actor.role, 'checkin');
   if (!member.active) {
@@ -101,13 +102,14 @@ export async function checkInMember(
     throw new Error('Membership is expired. Renew or charge as walk-in.');
   }
 
+  const resolvedShiftId = shiftId ?? (await getOpenShiftOrThrow()).id;
   const now = new Date().toISOString();
   const entrance: Entrance = {
     id: createId(),
     kind: 'member',
     memberId: member.id,
     amountCentavos: 0,
-    shiftId,
+    shiftId: resolvedShiftId,
     recordedBy: actor.id,
     voided: false,
     voidStatus: 'none',
@@ -138,6 +140,7 @@ export async function renewMember(
   }
 
   const todayDate = input.todayDate ?? toManilaDateString();
+  const resolvedShiftId = input.shiftId ?? (await getOpenShiftOrThrow()).id;
   const { periodStart, periodEnd } = computeRenewalPeriod(member.expiryDate, todayDate);
   const now = new Date().toISOString();
 
@@ -149,7 +152,7 @@ export async function renewMember(
     gcashRef: input.gcashRef?.trim() || undefined,
     periodStart,
     periodEnd,
-    shiftId: input.shiftId ?? 'unassigned',
+    shiftId: resolvedShiftId,
     recordedBy: actor.id,
     voided: false,
     voidStatus: 'none',
@@ -185,6 +188,7 @@ export async function chargeWalkinForExpiredMember(
   assertPermission(actor.role, 'walkin');
   assertPermission(actor.role, 'payment');
 
+  const resolvedShiftId = input.shiftId ?? (await getOpenShiftOrThrow()).id;
   const now = new Date().toISOString();
   const entrance: Entrance = {
     id: createId(),
@@ -193,7 +197,7 @@ export async function chargeWalkinForExpiredMember(
     amountCentavos: input.amountCentavos,
     paymentMethod: input.paymentMethod,
     gcashRef: input.gcashRef?.trim() || undefined,
-    shiftId: input.shiftId ?? 'unassigned',
+    shiftId: resolvedShiftId,
     recordedBy: actor.id,
     voided: false,
     voidStatus: 'none',
