@@ -31,6 +31,7 @@ import {
   toManilaDateString,
 } from '../utils/format';
 import { ArcGauge, DonutChart } from './Charts';
+import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
 
 interface MembersScreenProps {
   currentUser: User;
@@ -261,96 +262,79 @@ export function MembersScreen({
       : 100;
 
   return (
-    <div class="stack">
-      {/* Reference Hero Row */}
-      <section class="hero-row">
-        <div class="hero-violet-card">
-          <div class="stack">
-            <span class="hero-pill-tag">● Member Directory</span>
-            <h2 class="hero-big-title">{statusCounts.total} Registered Members</h2>
-            <p class="muted">
-              Search by name or phone number, check in active members in 1 tap, or renew expired
-              plans.
-            </p>
-          </div>
-          <div class="btn-group">
-            <button type="button" class="btn btn-white btn-pill" onClick={openAddForm}>
-              {STRINGS.members.addMemberBtn}
-            </button>
-            <button
-              type="button"
-              class="btn btn-outline-light btn-pill"
-              onClick={() => {
-                setShowCsv((v) => !v);
-                setShowForm(false);
-              }}
-            >
-              {STRINGS.members.importCsvBtn}
-            </button>
-          </div>
+    <BentoGrid>
+      <HeroPrimaryCard
+        tag="● Member Directory"
+        title={`${statusCounts.total} Registered`}
+        highlightText="Members"
+        subtitle="Search by name or phone number, check in active members in 1 tap, or renew expired plans."
+      >
+        <div class="btn-group">
+          <button type="button" class="btn btn-white btn-pill" onClick={openAddForm}>
+            {STRINGS.members.addMemberBtn}
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-light btn-pill"
+            onClick={() => {
+              setShowCsv((v) => !v);
+              setShowForm(false);
+            }}
+          >
+            {STRINGS.members.importCsvBtn}
+          </button>
         </div>
+      </HeroPrimaryCard>
 
-        <div class="hero-dark-card">
-          <div class="list-row-plain">
-            <strong>Active Rate</strong>
-            <span class="muted">{today}</span>
-          </div>
-          <ArcGauge
-            percent={activePct}
-            valueText={`${activePct}%`}
-            subText={`${statusCounts.active + statusCounts.expiring} of ${statusCounts.total} active`}
-          />
-          <div class="hero-dark-metrics">
-            <div>
-              <strong>{statusCounts.active}</strong>
-              <span>Active</span>
-            </div>
-            <div>
-              <strong>{statusCounts.expiring}</strong>
-              <span>Expiring</span>
-            </div>
-            <div>
-              <strong>{statusCounts.expired}</strong>
-              <span>Expired</span>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroGaugeCard
+        title="Active Rate"
+        badge={today}
+        metrics={[
+          { value: statusCounts.active, label: 'Active' },
+          { value: statusCounts.expiring, label: 'Expiring' },
+          { value: statusCounts.expired, label: 'Expired' },
+        ]}
+      >
+        <ArcGauge
+          percent={activePct}
+          valueText={`${activePct}%`}
+          subText={`${statusCounts.active + statusCounts.expiring} of ${statusCounts.total} active`}
+        />
+      </HeroGaugeCard>
 
-      {/* Reference 4-card Mini KPI Strip */}
       <section class="mini-kpi-grid" aria-label="Member summary">
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-head">
-            <span class="mini-kpi-icon">M</span>
-            <span class="mini-kpi-badge">Total</span>
-          </div>
-          <div class="mini-kpi-val">{statusCounts.total}</div>
-          <span class="muted">Registered members</span>
-        </div>
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-head">
-            <span class="mini-kpi-icon">✓</span>
-            <span class="mini-kpi-badge">OK</span>
-          </div>
-          <div class="mini-kpi-val">{statusCounts.active}</div>
-          <span class="muted">Active plans</span>
-        </div>
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-head">
-            <span class="mini-kpi-icon">!</span>
-            <span class="mini-kpi-badge">{settings.expiringSoonDays}d</span>
-          </div>
-          <div class="mini-kpi-val">{statusCounts.expiring}</div>
-          <span class="muted">Expiring soon</span>
-        </div>
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-head">
-            <span class="mini-kpi-icon">×</span>
-            <span class="mini-kpi-badge">Blocked</span>
-          </div>
-          <div class="mini-kpi-val">{statusCounts.expired}</div>
-          <span class="muted">Need renewal</span>
-        </div>
+        <KpiCard
+          icon="M"
+          label="Total Members"
+          value={statusCounts.total}
+          subtext="Registered"
+          sparkValues={[0, statusCounts.total]}
+          sparkColor="#723EC3"
+        />
+        <KpiCard
+          icon="✓"
+          label={STRINGS.members.statusActive}
+          value={statusCounts.active}
+          subtext={`${activePct}% active rate`}
+          sparkValues={[0, statusCounts.active]}
+          sparkColor="#FFCF95"
+        />
+        <KpiCard
+          icon="!"
+          label={STRINGS.members.statusExpiring}
+          value={statusCounts.expiring}
+          subtext={`Within ${settings.expiringSoonDays} days`}
+          sparkValues={[0, statusCounts.expiring]}
+          sparkColor="#FFCF95"
+        />
+        <KpiCard
+          icon="×"
+          label={STRINGS.members.statusExpired}
+          value={statusCounts.expired}
+          subtext="Need renewal"
+          sparkValues={[0, statusCounts.expired]}
+          sparkColor="#723EC3"
+        />
       </section>
 
       {notice && <p class="alert-success">{notice}</p>}
@@ -367,34 +351,39 @@ export function MembersScreen({
         </div>
       )}
 
-      {/* Row 3: Wide left member directory + Right health donut & forms */}
-      <div class="bento-split">
-        <div class="stack">
-          <section class="card stack">
-            <input
-              type="search"
-              aria-label="Search members"
-              placeholder={STRINGS.members.searchPlaceholder}
-              value={query}
-              onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+      <div class="bento-left-group">
+        <section class="card stack bento-col-primary bento-card-grow">
+          <input
+            type="search"
+            aria-label="Search members"
+            placeholder={STRINGS.members.searchPlaceholder}
+            value={query}
+            onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+          />
+
+          <div class="btn-group">
+            {(['all', 'active', 'expiring', 'expired'] as StatusFilter[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                class={`btn btn-sm ${statusFilter === f ? 'btn-primary' : ''}`}
+                onClick={() => setStatusFilter(f)}
+              >
+                {f === 'all' ? STRINGS.members.statusAll : statusLabel[f]}
+              </button>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon="M"
+              title={STRINGS.members.noMembers}
+              description="Add a gym member or import your notebook list via CSV."
+              actionLabel={STRINGS.members.addMemberBtn}
+              onAction={openAddForm}
             />
-
-            <div class="btn-group">
-              {(['all', 'active', 'expiring', 'expired'] as StatusFilter[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  class={`btn btn-sm ${statusFilter === f ? 'btn-primary' : ''}`}
-                  onClick={() => setStatusFilter(f)}
-                >
-                  {f === 'all' ? STRINGS.members.statusAll : statusLabel[f]}
-                </button>
-              ))}
-            </div>
-
-            {filtered.length === 0 ? (
-              <p class="muted">{STRINGS.members.noMembers}</p>
-            ) : (
+          ) : (
+            <div class="card-scroll-body">
               <ul class="list">
                 {filtered.map((m) => {
                   const status = getMemberStatus(m.expiryDate, today, settings.expiringSoonDays);
@@ -467,214 +456,214 @@ export function MembersScreen({
                   );
                 })}
               </ul>
-            )}
-          </section>
-        </div>
+            </div>
+          )}
+        </section>
+      </div>
 
-        <div class="stack">
+      <div class="bento-col-aside">
+        <section class="card stack bento-card-grow">
+          <h2>Membership Mix</h2>
+          <DonutChart
+            centerLabel={statusCounts.total}
+            centerSublabel="members"
+            segments={[
+              {
+                label: STRINGS.members.statusActive,
+                value: statusCounts.active,
+                color: '#723EC3',
+              },
+              {
+                label: STRINGS.members.statusExpiring,
+                value: statusCounts.expiring,
+                color: '#FFCF95',
+              },
+              {
+                label: STRINGS.members.statusExpired,
+                value: statusCounts.expired,
+                color: '#333D6D',
+              },
+            ]}
+          />
+        </section>
+
+        {showForm && (
           <section class="card stack">
-            <h2>Membership Mix</h2>
-            <DonutChart
-              centerLabel={statusCounts.total}
-              centerSublabel="members"
-              segments={[
-                {
-                  label: STRINGS.members.statusActive,
-                  value: statusCounts.active,
-                  color: '#723EC3',
-                },
-                {
-                  label: STRINGS.members.statusExpiring,
-                  value: statusCounts.expiring,
-                  color: '#FFCF95',
-                },
-                {
-                  label: STRINGS.members.statusExpired,
-                  value: statusCounts.expired,
-                  color: '#333D6D',
-                },
-              ]}
-            />
-          </section>
-
-          {showForm && (
-            <section class="card stack">
-              <h2>{editingMember ? 'Edit Member' : 'Add Member'}</h2>
-              <form onSubmit={handleSaveMember} class="stack">
-                <label class="field">
-                  <span>{STRINGS.members.nameLabel}</span>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onInput={(e) => setName((e.target as HTMLInputElement).value)}
-                  />
-                </label>
-                <label class="field">
-                  <span>{STRINGS.members.contactLabel}</span>
-                  <input
-                    type="text"
-                    value={contact}
-                    onInput={(e) => setContact((e.target as HTMLInputElement).value)}
-                  />
-                </label>
-                <label class="field">
-                  <span>{STRINGS.members.startDateLabel}</span>
-                  <input
-                    type="date"
-                    required
-                    value={startDate}
-                    onInput={(e) => {
-                      const val = (e.target as HTMLInputElement).value;
-                      setStartDate(val);
-                      if (!editingMember && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
-                        setExpiryDate(addOneCalendarMonth(val));
-                      }
-                    }}
-                  />
-                </label>
-                <label class="field">
-                  <span>{STRINGS.members.expiryDateLabel}</span>
-                  <input
-                    type="date"
-                    required
-                    value={expiryDate}
-                    onInput={(e) => setExpiryDate((e.target as HTMLInputElement).value)}
-                  />
-                </label>
-                <div class="btn-group">
-                  <button type="submit" class="btn btn-primary">
-                    {STRINGS.members.saveMemberBtn}
-                  </button>
-                  <button type="button" class="btn" onClick={() => setShowForm(false)}>
-                    {STRINGS.members.cancelBtn}
-                  </button>
-                </div>
-              </form>
-            </section>
-          )}
-
-          {showCsv && (
-            <section class="card stack">
-              <h2>{STRINGS.members.csvTitle}</h2>
-              <p class="muted">{STRINGS.members.csvHint}</p>
-              <form onSubmit={handleCsvImport} class="stack">
-                <textarea
-                  rows={5}
-                  placeholder={STRINGS.members.csvPlaceholder}
-                  value={csvText}
-                  onInput={(e) => setCsvText((e.target as HTMLTextAreaElement).value)}
+            <h2>{editingMember ? 'Edit Member' : 'Add Member'}</h2>
+            <form onSubmit={handleSaveMember} class="stack">
+              <label class="field">
+                <span>{STRINGS.members.nameLabel}</span>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onInput={(e) => setName((e.target as HTMLInputElement).value)}
                 />
-                <div class="btn-group">
-                  <button type="submit" class="btn btn-primary">
-                    {STRINGS.members.importBtn}
-                  </button>
-                  <button type="button" class="btn" onClick={() => setShowCsv(false)}>
-                    {STRINGS.members.cancelBtn}
-                  </button>
-                </div>
-              </form>
-            </section>
-          )}
-
-          {renewTarget && (
-            <section class="card stack">
-              <h2>
-                {STRINGS.members.renewTitle}: {renewTarget.name}
-              </h2>
-              <form onSubmit={handleConfirmRenew} class="stack">
-                <label class="field">
-                  <span>{STRINGS.members.amountLabel}</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={renewPesos}
-                    onInput={(e) => setRenewPesos((e.target as HTMLInputElement).value)}
-                  />
-                </label>
-                <label class="field">
-                  <span>{STRINGS.members.paymentMethodLabel}</span>
-                  <select
-                    value={renewMethod}
-                    onChange={(e) =>
-                      setRenewMethod((e.target as HTMLSelectElement).value as PaymentMethod)
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.contactLabel}</span>
+                <input
+                  type="text"
+                  value={contact}
+                  onInput={(e) => setContact((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.startDateLabel}</span>
+                <input
+                  type="date"
+                  required
+                  value={startDate}
+                  onInput={(e) => {
+                    const val = (e.target as HTMLInputElement).value;
+                    setStartDate(val);
+                    if (!editingMember && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                      setExpiryDate(addOneCalendarMonth(val));
                     }
-                  >
-                    <option value="gcash">GCash</option>
-                    <option value="cash">Cash</option>
-                    {settings.mayaEnabled && <option value="maya">Maya</option>}
-                  </select>
-                </label>
-                {renewMethod !== 'cash' && (
-                  <label class="field">
-                    <span>{STRINGS.members.gcashRefLabel}</span>
-                    <input
-                      type="text"
-                      value={renewRef}
-                      onInput={(e) => setRenewRef((e.target as HTMLInputElement).value)}
-                    />
-                  </label>
-                )}
-                <div class="btn-group">
-                  <button type="submit" class="btn btn-primary">
-                    {STRINGS.members.confirmRenewBtn}
-                  </button>
-                  <button type="button" class="btn" onClick={() => setRenewTarget(null)}>
-                    {STRINGS.members.cancelBtn}
-                  </button>
-                </div>
-              </form>
-            </section>
-          )}
-
-          {historyMember && historyData && (
-            <section class="card stack">
-              <div class="list-row-plain">
-                <h2>
-                  {STRINGS.members.historyTitle}: {historyMember.name}
-                </h2>
-                <button type="button" class="btn btn-sm" onClick={() => setHistoryMember(null)}>
+                  }}
+                />
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.expiryDateLabel}</span>
+                <input
+                  type="date"
+                  required
+                  value={expiryDate}
+                  onInput={(e) => setExpiryDate((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <div class="btn-group">
+                <button type="submit" class="btn btn-primary">
+                  {STRINGS.members.saveMemberBtn}
+                </button>
+                <button type="button" class="btn" onClick={() => setShowForm(false)}>
                   {STRINGS.members.cancelBtn}
                 </button>
               </div>
-              <h3>Payments</h3>
-              {historyData.payments.length === 0 ? (
-                <p class="muted">{STRINGS.members.noPayments}</p>
-              ) : (
-                <ul class="list">
-                  {historyData.payments.map((p) => (
-                    <li key={p.id} class="list-row">
-                      <div>
-                        <strong>{formatCentavos(p.amountCentavos)}</strong> ({p.paymentMethod}) ·{' '}
-                        {p.periodStart} → {p.periodEnd}
-                      </div>
-                      <small class="muted">{formatManilaDateTime(p.createdAt)}</small>
-                    </li>
-                  ))}
-                </ul>
+            </form>
+          </section>
+        )}
+
+        {showCsv && (
+          <section class="card stack">
+            <h2>{STRINGS.members.csvTitle}</h2>
+            <p class="muted">{STRINGS.members.csvHint}</p>
+            <form onSubmit={handleCsvImport} class="stack">
+              <textarea
+                rows={5}
+                placeholder={STRINGS.members.csvPlaceholder}
+                value={csvText}
+                onInput={(e) => setCsvText((e.target as HTMLTextAreaElement).value)}
+              />
+              <div class="btn-group">
+                <button type="submit" class="btn btn-primary">
+                  {STRINGS.members.importBtn}
+                </button>
+                <button type="button" class="btn" onClick={() => setShowCsv(false)}>
+                  {STRINGS.members.cancelBtn}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {renewTarget && (
+          <section class="card stack">
+            <h2>
+              {STRINGS.members.renewTitle}: {renewTarget.name}
+            </h2>
+            <form onSubmit={handleConfirmRenew} class="stack">
+              <label class="field">
+                <span>{STRINGS.members.amountLabel}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={renewPesos}
+                  onInput={(e) => setRenewPesos((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <label class="field">
+                <span>{STRINGS.members.paymentMethodLabel}</span>
+                <select
+                  value={renewMethod}
+                  onChange={(e) =>
+                    setRenewMethod((e.target as HTMLSelectElement).value as PaymentMethod)
+                  }
+                >
+                  <option value="gcash">GCash</option>
+                  <option value="cash">Cash</option>
+                  {settings.mayaEnabled && <option value="maya">Maya</option>}
+                </select>
+              </label>
+              {renewMethod !== 'cash' && (
+                <label class="field">
+                  <span>{STRINGS.members.gcashRefLabel}</span>
+                  <input
+                    type="text"
+                    value={renewRef}
+                    onInput={(e) => setRenewRef((e.target as HTMLInputElement).value)}
+                  />
+                </label>
               )}
-              <h3>Recent Entrances</h3>
-              {historyData.entrances.length === 0 ? (
-                <p class="muted">{STRINGS.members.noEntrances}</p>
-              ) : (
-                <ul class="list">
-                  {historyData.entrances.slice(0, 10).map((ent) => (
-                    <li key={ent.id} class="list-row">
-                      <span>
-                        {ent.kind === 'member'
-                          ? 'Member Check-in'
-                          : `Walk-in (${formatCentavos(ent.amountCentavos)})`}
-                      </span>
-                      <small class="muted">{formatManilaDateTime(ent.createdAt)}</small>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-        </div>
+              <div class="btn-group">
+                <button type="submit" class="btn btn-primary">
+                  {STRINGS.members.confirmRenewBtn}
+                </button>
+                <button type="button" class="btn" onClick={() => setRenewTarget(null)}>
+                  {STRINGS.members.cancelBtn}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {historyMember && historyData && (
+          <section class="card stack">
+            <div class="list-row-plain">
+              <h2>
+                {STRINGS.members.historyTitle}: {historyMember.name}
+              </h2>
+              <button type="button" class="btn btn-sm" onClick={() => setHistoryMember(null)}>
+                {STRINGS.members.cancelBtn}
+              </button>
+            </div>
+            <h3>Payments</h3>
+            {historyData.payments.length === 0 ? (
+              <p class="muted">{STRINGS.members.noPayments}</p>
+            ) : (
+              <ul class="list">
+                {historyData.payments.map((p) => (
+                  <li key={p.id} class="list-row">
+                    <div>
+                      <strong>{formatCentavos(p.amountCentavos)}</strong> ({p.paymentMethod}) ·{' '}
+                      {p.periodStart} → {p.periodEnd}
+                    </div>
+                    <small class="muted">{formatManilaDateTime(p.createdAt)}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <h3>Recent Entrances</h3>
+            {historyData.entrances.length === 0 ? (
+              <p class="muted">{STRINGS.members.noEntrances}</p>
+            ) : (
+              <ul class="list">
+                {historyData.entrances.slice(0, 10).map((ent) => (
+                  <li key={ent.id} class="list-row">
+                    <span>
+                      {ent.kind === 'member'
+                        ? 'Member Check-in'
+                        : `Walk-in (${formatCentavos(ent.amountCentavos)})`}
+                    </span>
+                    <small class="muted">{formatManilaDateTime(ent.createdAt)}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
-    </div>
+    </BentoGrid>
   );
 }

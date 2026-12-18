@@ -15,6 +15,17 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Uniform 4-card KPI Strip & hero overlap fix across all screens
+- Phase / tasks: P5 / P5-6e (follow-up fix for Members, Shifts, Expenses, Reports, Settings)
+- What changed:
+  - Added shared `KpiCard` (`src/components/PageLayout.tsx`) with icon box, metric value, subtext, and `MiniSparkline`, and added the 4-card KPI strip to all 6 screens (`CounterScreen`, `MembersScreen`, `ShiftsScreen`, `ExpensesScreen`, `ReportsScreen`, `SettingsScreen`).
+  - Removed `height: 100%` from `.hero-banner-card` and `.hero-dark-card` (`src/styles.css`) so CSS Grid `align-items: stretch` keeps equal row heights without overflowing into the KPI row.
+  - Migrated `MembersScreen`, `ShiftsScreen`, `ReportsScreen`, and `SettingsScreen` onto `BentoGrid` + `HeroPrimaryCard` + `HeroGaugeCard` + `EmptyState`.
+- Files touched: `src/components/PageLayout.tsx`, `src/styles.css`, `src/components/CounterScreen.tsx`, `src/components/MembersScreen.tsx`, `src/components/ShiftsScreen.tsx`, `src/components/ExpensesScreen.tsx`, `src/components/ReportsScreen.tsx`, `src/components/SettingsScreen.tsx`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (35.59 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-19] Navy/Purple/Peach/Cream template, 12-col PageLayout, and Area Chart
 - Phase / tasks: P5 / P5-6e (template + color palette + 12-column fluid BentoGrid)
 - What changed:

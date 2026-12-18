@@ -7,6 +7,7 @@ import { closeShift, getShiftLiveTotals, openShift } from '../services/shifts';
 import type { GymSettings, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
 import { ArcGauge, SplitBar } from './Charts';
+import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
 
 interface ShiftsScreenProps {
   currentUser: User;
@@ -110,93 +111,114 @@ export function ShiftsScreen({
       : 0;
 
   return (
-    <div class="stack">
-      {/* Reference Hero Row */}
-      <section class="hero-row">
-        <div class="hero-violet-card">
-          <div class="stack">
-            <span class="hero-pill-tag">
-              {openShiftRecord ? '● Shift active' : '● Ready to open shift'}
-            </span>
-            <h2 class="hero-big-title">
-              {openShiftRecord && liveTotals
-                ? `Expected Till: ${formatCentavos(liveTotals.expectedCashCentavos)}`
-                : 'Open a Shift to Start'}
-            </h2>
-            <p class="muted">
-              {openShiftRecord
-                ? `${STRINGS.shifts.openedByLabel}: ${userName(openShiftRecord.openedBy)} · ${formatManilaDateTime(openShiftRecord.openedAt)}`
-                : 'Enter starting cash in the till before recording check-ins, walk-ins, or sales.'}
-            </p>
-          </div>
-          {openShiftRecord && liveTotals && (
-            <SplitBar
-              segments={[
-                {
-                  label: 'Cash Sales',
-                  value: liveTotals.cashSalesCentavos,
-                  color: '#ffffff',
-                  displayValue: formatCentavos(liveTotals.cashSalesCentavos),
-                },
-                {
-                  label: 'GCash',
-                  value: liveTotals.gcashTotalCentavos,
-                  color: '#111216',
-                  displayValue: formatCentavos(liveTotals.gcashTotalCentavos),
-                },
-                ...(settings.mayaEnabled
-                  ? [
-                      {
-                        label: 'Maya',
-                        value: liveTotals.mayaTotalCentavos,
-                        color: '#c7c2ff',
-                        displayValue: formatCentavos(liveTotals.mayaTotalCentavos),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-          )}
-        </div>
-
-        <div class="hero-dark-card">
-          <div class="list-row-plain">
-            <strong>Shift GCash Share</strong>
-            <span class="muted">{openShiftRecord ? 'Live' : 'Closed'}</span>
-          </div>
-          <ArcGauge
-            percent={openShiftRecord ? gcashSharePct : 0}
-            valueText={openShiftRecord ? `${gcashSharePct}%` : 'Closed'}
-            subText={
-              openShiftRecord && liveTotals
-                ? `${formatCentavos(liveTotals.gcashTotalCentavos)} GCash`
-                : 'No open shift'
-            }
+    <BentoGrid>
+      <HeroPrimaryCard
+        tag={openShiftRecord ? '● Shift active' : '● Ready to open shift'}
+        title={
+          openShiftRecord && liveTotals
+            ? `Expected Till: ${formatCentavos(liveTotals.expectedCashCentavos)}`
+            : 'Open a Shift'
+        }
+        highlightText={openShiftRecord ? undefined : 'to Start'}
+        subtitle={
+          openShiftRecord
+            ? `${STRINGS.shifts.openedByLabel}: ${userName(openShiftRecord.openedBy)} · ${formatManilaDateTime(openShiftRecord.openedAt)}`
+            : 'Enter starting cash in the till before recording check-ins, walk-ins, or sales.'
+        }
+      >
+        {openShiftRecord && liveTotals && (
+          <SplitBar
+            segments={[
+              {
+                label: 'Cash Sales',
+                value: liveTotals.cashSalesCentavos,
+                color: '#FFCF95',
+                displayValue: formatCentavos(liveTotals.cashSalesCentavos),
+              },
+              {
+                label: 'GCash',
+                value: liveTotals.gcashTotalCentavos,
+                color: '#723EC3',
+                displayValue: formatCentavos(liveTotals.gcashTotalCentavos),
+              },
+              ...(settings.mayaEnabled
+                ? [
+                    {
+                      label: 'Maya',
+                      value: liveTotals.mayaTotalCentavos,
+                      color: '#FFF0D9',
+                      displayValue: formatCentavos(liveTotals.mayaTotalCentavos),
+                    },
+                  ]
+                : []),
+            ]}
           />
-          <div class="hero-dark-metrics">
-            <div>
-              <strong>
-                {openShiftRecord ? formatCentavos(openShiftRecord.startingCashCentavos) : '₱0'}
-              </strong>
-              <span>Start</span>
-            </div>
-            <div>
-              <strong>{formatCentavos(liveTotals?.cashSalesCentavos ?? 0)}</strong>
-              <span>Cash Sales</span>
-            </div>
-            <div>
-              <strong>{formatCentavos(liveTotals?.cashExpensesCentavos ?? 0)}</strong>
-              <span>Till Exp</span>
-            </div>
-          </div>
-        </div>
+        )}
+      </HeroPrimaryCard>
+
+      <HeroGaugeCard
+        title="Shift GCash Share"
+        badge={openShiftRecord ? 'Live' : 'Closed'}
+        metrics={[
+          {
+            value: openShiftRecord ? formatCentavos(openShiftRecord.startingCashCentavos) : '₱0',
+            label: 'Start',
+          },
+          { value: formatCentavos(liveTotals?.cashSalesCentavos ?? 0), label: 'Cash Sales' },
+          { value: formatCentavos(liveTotals?.cashExpensesCentavos ?? 0), label: 'Till Exp' },
+        ]}
+      >
+        <ArcGauge
+          percent={openShiftRecord ? gcashSharePct : 0}
+          valueText={openShiftRecord ? `${gcashSharePct}%` : 'Closed'}
+          subText={
+            openShiftRecord && liveTotals
+              ? `${formatCentavos(liveTotals.gcashTotalCentavos)} GCash`
+              : 'No open shift'
+          }
+        />
+      </HeroGaugeCard>
+
+      <section class="mini-kpi-grid" aria-label="Shift cash summary">
+        <KpiCard
+          icon="₱"
+          label="Starting Till"
+          value={openShiftRecord ? formatCentavos(openShiftRecord.startingCashCentavos) : '₱0'}
+          subtext={openShiftRecord ? 'Open shift' : 'No shift open'}
+          sparkValues={[0, openShiftRecord ? openShiftRecord.startingCashCentavos : 0]}
+          sparkColor="#723EC3"
+        />
+        <KpiCard
+          icon="↗"
+          label="Cash Sales"
+          value={formatCentavos(liveTotals?.cashSalesCentavos ?? 0)}
+          subtext="Added to till"
+          sparkValues={[0, liveTotals?.cashSalesCentavos ?? 0]}
+          sparkColor="#FFCF95"
+        />
+        <KpiCard
+          icon="G"
+          label="GCash Total"
+          value={formatCentavos(liveTotals?.gcashTotalCentavos ?? 0)}
+          subtext="Match GCash app"
+          sparkValues={[0, liveTotals?.gcashTotalCentavos ?? 0]}
+          sparkColor="#723EC3"
+        />
+        <KpiCard
+          icon="✓"
+          label="Expected Cash"
+          value={formatCentavos(liveTotals?.expectedCashCentavos ?? 0)}
+          subtext={`Past shifts: ${history.length}`}
+          sparkValues={[0, liveTotals?.expectedCashCentavos ?? 0]}
+          sparkColor="#FFCF95"
+        />
       </section>
 
       {notice && <p class="alert-success">{notice}</p>}
       {error && <p class="alert-error">{error}</p>}
 
-      <div class={canViewHistory ? 'bento-split' : 'stack'}>
-        <section class="card stack">
+      <div class={canViewHistory ? 'bento-left-group' : 'bento-span-full'}>
+        <section class="card stack bento-col-primary bento-card-grow">
           {!openShiftRecord ? (
             <form onSubmit={handleOpenShift} class="stack">
               <h2>{STRINGS.shifts.openHeading}</h2>
@@ -243,58 +265,66 @@ export function ShiftsScreen({
             </form>
           )}
         </section>
+      </div>
 
-        {canViewHistory && (
-          <section class="card stack">
+      {canViewHistory && (
+        <div class="bento-col-aside">
+          <section class="card stack bento-card-grow">
             <h2>{STRINGS.shifts.historyHeading}</h2>
             {history.length === 0 ? (
-              <p class="muted">{STRINGS.shifts.noHistory}</p>
+              <EmptyState
+                icon="⏱"
+                title={STRINGS.shifts.noHistory}
+                description="Closed shifts and cash count variances will appear here."
+              />
             ) : (
-              <ul class="list">
-                {history.map((s) => {
-                  const variance = s.varianceCentavos ?? 0;
-                  const badgeClass =
-                    variance === 0
-                      ? 'status-active'
-                      : variance > 0
-                        ? 'status-expiring'
-                        : 'status-expired';
-                  const badgeText =
-                    variance === 0
-                      ? STRINGS.shifts.varianceExact
-                      : variance > 0
-                        ? `${STRINGS.shifts.varianceOver} +${formatCentavos(variance)}`
-                        : `${STRINGS.shifts.varianceShort} ${formatCentavos(variance)}`;
+              <div class="card-scroll-body">
+                <ul class="list">
+                  {history.map((s) => {
+                    const variance = s.varianceCentavos ?? 0;
+                    const badgeClass =
+                      variance === 0
+                        ? 'status-active'
+                        : variance > 0
+                          ? 'status-expiring'
+                          : 'status-expired';
+                    const badgeText =
+                      variance === 0
+                        ? STRINGS.shifts.varianceExact
+                        : variance > 0
+                          ? `${STRINGS.shifts.varianceOver} +${formatCentavos(variance)}`
+                          : `${STRINGS.shifts.varianceShort} ${formatCentavos(variance)}`;
 
-                  return (
-                    <li key={s.id} class="member-card">
-                      <div class="list-row-plain">
-                        <div>
-                          <strong>{userName(s.openedBy)}</strong>
-                          {s.closedBy && s.closedBy !== s.openedBy && (
-                            <span class="muted"> → closed by {userName(s.closedBy)}</span>
-                          )}
-                          <div class="muted">
-                            {formatManilaDateTime(s.openedAt)} —{' '}
-                            {s.closedAt ? formatManilaDateTime(s.closedAt) : ''}
+                    return (
+                      <li key={s.id} class="member-card">
+                        <div class="list-row-plain">
+                          <div>
+                            <strong>{userName(s.openedBy)}</strong>
+                            {s.closedBy && s.closedBy !== s.openedBy && (
+                              <span class="muted"> → closed by {userName(s.closedBy)}</span>
+                            )}
+                            <div class="muted">
+                              {formatManilaDateTime(s.openedAt)} —{' '}
+                              {s.closedAt ? formatManilaDateTime(s.closedAt) : ''}
+                            </div>
                           </div>
+                          <span class={`status-pill ${badgeClass}`}>{badgeText}</span>
                         </div>
-                        <span class={`status-pill ${badgeClass}`}>{badgeText}</span>
-                      </div>
-                      <div class="muted">
-                        Expected: {formatCentavos(s.expectedCashCentavos ?? 0)} · Counted:{' '}
-                        {formatCentavos(s.countedCashCentavos ?? 0)} · GCash:{' '}
-                        {formatCentavos(s.gcashTotalCentavos ?? 0)}
-                      </div>
-                      {s.notes && <div class="muted">Note: {s.notes}</div>}
-                    </li>
-                  );
-                })}
-              </ul>
+                        <div class="muted">
+                          Expected: {formatCentavos(s.expectedCashCentavos ?? 0)} · Counted:{' '}
+                          {formatCentavos(s.countedCashCentavos ?? 0)} · GCash:{' '}
+                          {formatCentavos(s.gcashTotalCentavos ?? 0)}
+                        </div>
+                        {s.notes && <div class="muted">Note: {s.notes}</div>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </section>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </BentoGrid>
   );
 }

@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { MiniSparkline } from './Charts';
 
 export function BentoGrid({
   children,
@@ -26,7 +27,7 @@ export function HeroPrimaryCard({
   return (
     <section class="hero-banner-card bento-span-hero">
       <div class="hero-banner-bg-art" aria-hidden="true">
-        <svg width="200" height="120" viewBox="0 0 200 120" fill="none">
+        <svg width="180" height="108" viewBox="0 0 200 120" fill="none">
           <rect x="24" y="42" width="16" height="36" rx="4" fill="currentColor" />
           <rect x="44" y="30" width="20" height="60" rx="5" fill="currentColor" />
           <rect x="64" y="52" width="72" height="16" rx="4" fill="currentColor" />
@@ -75,6 +76,36 @@ export function HeroGaugeCard({
         ))}
       </div>
     </section>
+  );
+}
+
+export function KpiCard({
+  icon,
+  label,
+  value,
+  subtext,
+  sparkValues,
+  sparkColor = '#723EC3',
+}: {
+  icon: string;
+  label: string;
+  value: string | number;
+  subtext: string;
+  sparkValues?: number[];
+  sparkColor?: string;
+}) {
+  return (
+    <div class="mini-kpi-card">
+      <div class="mini-kpi-left">
+        <div class="mini-kpi-top">
+          <span class="mini-kpi-icon">{icon}</span>
+          <span class="muted">{label}</span>
+        </div>
+        <div class="mini-kpi-val">{value}</div>
+        <span class="mini-kpi-sub">{subtext}</span>
+      </div>
+      {sparkValues && <MiniSparkline values={sparkValues} color={sparkColor} />}
+    </div>
   );
 }
 

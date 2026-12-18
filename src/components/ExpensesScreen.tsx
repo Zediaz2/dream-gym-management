@@ -6,6 +6,7 @@ import { recordExpense, voidExpense } from '../services/expenses';
 import type { Expense, ExpenseCategory, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
 import { ArcGauge, HorizontalRankBars } from './Charts';
+import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
 
 interface ExpensesScreenProps {
   currentUser: User;
@@ -118,153 +119,215 @@ export function ExpensesScreen({ currentUser, openShiftRecord }: ExpensesScreenP
   const tillSharePct = totalCentavos > 0 ? Math.round((tillCentavos / totalCentavos) * 100) : 0;
 
   return (
-    <div class="stack">
-      {/* Consistent Hero Row matching all screens */}
-      <section class="hero-row">
-        <div class="hero-violet-card">
-          <div class="stack">
-            <span class="hero-pill-tag">● Expense Tracker</span>
-            <h2 class="hero-big-title">Total Expenses: {formatCentavos(totalCentavos)}</h2>
-            <p class="muted">
-              Record restocking, utilities, rent, salary, and repairs. Check &ldquo;Paid from cash
-              till&rdquo; to deduct from the active shift.
-            </p>
-          </div>
-          <div class="btn-group">
-            <span class="hero-pill-tag">{activeExpenses.length} active entries</span>
-            <span class="hero-pill-tag">From Till: {formatCentavos(tillCentavos)}</span>
-          </div>
+    <BentoGrid>
+      <HeroPrimaryCard
+        tag="● Expense Tracker"
+        title="Total Expenses:"
+        highlightText={formatCentavos(totalCentavos)}
+        subtitle="Record restocking, utilities, rent, salary, and repairs. Check “Paid from cash till” to deduct from the active shift."
+      >
+        <div class="btn-group">
+          <span class="hero-pill-tag">{activeExpenses.length} active entries</span>
+          <span class="hero-pill-tag">From Till: {formatCentavos(tillCentavos)}</span>
         </div>
+      </HeroPrimaryCard>
 
-        <div class="hero-dark-card">
-          <div class="list-row-plain">
-            <strong>Paid From Till Share</strong>
-            <span class="muted">{openShiftRecord ? 'Shift Open' : 'No Shift'}</span>
-          </div>
-          <ArcGauge
-            percent={tillSharePct}
-            valueText={`${tillSharePct}%`}
-            subText={`${formatCentavos(tillCentavos)} of ${formatCentavos(totalCentavos)}`}
-          />
-          <div class="hero-dark-metrics">
-            <div>
-              <strong>{formatCentavos(tillCentavos)}</strong>
-              <span>From Till</span>
-            </div>
-            <div>
-              <strong>{formatCentavos(totalCentavos - tillCentavos)}</strong>
-              <span>External</span>
-            </div>
-            <div>
-              <strong>{activeExpenses.length}</strong>
-              <span>Entries</span>
-            </div>
-          </div>
-        </div>
+      <HeroGaugeCard
+        title="Paid From Till Share"
+        badge={openShiftRecord ? 'Shift Open' : 'No Shift'}
+        metrics={[
+          { value: formatCentavos(tillCentavos), label: 'From Till' },
+          { value: formatCentavos(totalCentavos - tillCentavos), label: 'External' },
+          { value: activeExpenses.length, label: 'Entries' },
+        ]}
+      >
+        <ArcGauge
+          percent={tillSharePct}
+          valueText={`${tillSharePct}%`}
+          subText={`${formatCentavos(tillCentavos)} of ${formatCentavos(totalCentavos)}`}
+        />
+      </HeroGaugeCard>
+
+      <section class="mini-kpi-grid" aria-label="Expense KPIs">
+        <KpiCard
+          icon="₱"
+          label="Total Recorded"
+          value={formatCentavos(totalCentavos)}
+          subtext={`${activeExpenses.length} active entries`}
+          sparkValues={[0, totalCentavos]}
+          sparkColor="#723EC3"
+        />
+        <KpiCard
+          icon="T"
+          label="From Cash Till"
+          value={formatCentavos(tillCentavos)}
+          subtext={`${tillSharePct}% of total`}
+          sparkValues={[0, tillCentavos]}
+          sparkColor="#FFCF95"
+        />
+        <KpiCard
+          icon="E"
+          label="External / Bank"
+          value={formatCentavos(totalCentavos - tillCentavos)}
+          subtext="Not from till"
+          sparkValues={[0, totalCentavos - tillCentavos]}
+          sparkColor="#723EC3"
+        />
+        <KpiCard
+          icon="★"
+          label="Top Category"
+          value={byCategoryRows[0]?.label ?? '—'}
+          subtext={byCategoryRows[0]?.rightLabel ?? 'No entries'}
+          sparkValues={byCategoryRows.slice(0, 4).map((r) => r.value)}
+          sparkColor="#FFCF95"
+        />
       </section>
 
       {notice && <p class="alert-success">{notice}</p>}
       {error && <p class="alert-error">{error}</p>}
 
-      <div class="bento-split">
-        <div class="stack">
-          <section class="card stack">
-            <h2>Record New Expense</h2>
-            <form onSubmit={handleSubmit} class="stack">
-              <div class="grid-2">
-                <label class="field">
-                  <span>{STRINGS.expenses.categoryLabel}</span>
-                  <select
-                    value={category}
-                    onChange={(e) =>
-                      setCategory((e.target as HTMLSelectElement).value as ExpenseCategory)
-                    }
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {STRINGS.expenses.categories[c]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label class="field">
-                  <span>{STRINGS.expenses.amountLabel}</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={amountPesos}
-                    onInput={(e) => setAmountPesos((e.target as HTMLInputElement).value)}
-                  />
-                </label>
-              </div>
+      <div class="bento-left-group">
+        <section class="card stack bento-col-primary">
+          <h2>Record New Expense</h2>
+          <form onSubmit={handleSubmit} class="stack">
+            <div class="grid-2">
               <label class="field">
-                <span>{STRINGS.expenses.descriptionLabel}</span>
+                <span>{STRINGS.expenses.categoryLabel}</span>
+                <select
+                  value={category}
+                  onChange={(e) =>
+                    setCategory((e.target as HTMLSelectElement).value as ExpenseCategory)
+                  }
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {STRINGS.expenses.categories[c]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label class="field">
+                <span>{STRINGS.expenses.amountLabel}</span>
                 <input
                   type="text"
+                  inputMode="decimal"
                   required
-                  placeholder={STRINGS.expenses.descriptionPlaceholder}
-                  value={description}
-                  onInput={(e) => setDescription((e.target as HTMLInputElement).value)}
+                  placeholder="0.00"
+                  value={amountPesos}
+                  onInput={(e) => setAmountPesos((e.target as HTMLInputElement).value)}
                 />
               </label>
-              <label class="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={paidFromTill}
-                  onChange={(e) => setPaidFromTill((e.target as HTMLInputElement).checked)}
-                />
-                <span>{STRINGS.expenses.paidFromTillLabel}</span>
-              </label>
-              <button type="submit" class="btn btn-primary btn-lg btn-pill">
-                {STRINGS.expenses.saveBtn}
-              </button>
-            </form>
-          </section>
+            </div>
+            <label class="field">
+              <span>{STRINGS.expenses.descriptionLabel}</span>
+              <input
+                type="text"
+                required
+                placeholder={STRINGS.expenses.descriptionPlaceholder}
+                value={description}
+                onInput={(e) => setDescription((e.target as HTMLInputElement).value)}
+              />
+            </label>
+            <label class="checkbox-row">
+              <input
+                type="checkbox"
+                checked={paidFromTill}
+                onChange={(e) => setPaidFromTill((e.target as HTMLInputElement).checked)}
+              />
+              <span>{STRINGS.expenses.paidFromTillLabel}</span>
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg btn-pill">
+              {STRINGS.expenses.saveBtn}
+            </button>
+          </form>
+        </section>
 
-          <section class="card stack">
+        <section class="card stack bento-col-secondary bento-card-grow">
+          <div class="list-row-plain">
             <h2>{STRINGS.expenses.recentHeading}</h2>
-            {expenses.length === 0 ? (
-              <p class="muted">{STRINGS.expenses.noExpenses}</p>
-            ) : (
-              <ul class="list">
-                {expenses.slice(0, 30).map((exp) => (
-                  <li key={exp.id} class="list-row">
-                    <div>
-                      <strong>{exp.description}</strong> — {formatCentavos(exp.amountCentavos)}
-                      <span class="muted">
-                        {' '}
-                        ({STRINGS.expenses.categories[exp.category]}
-                        {exp.paidFromTill ? ' · Till' : ''})
-                      </span>
-                      {exp.voided && <span class="status-pill status-expired"> VOIDED</span>}
-                      <div class="muted">{formatManilaDateTime(exp.createdAt)}</div>
-                    </div>
-                    {canVoid && !exp.voided && (
-                      <button type="button" class="btn btn-sm" onClick={() => handleVoid(exp)}>
-                        Void
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div class="stack">
-          <section class="card-charcoal stack">
-            <span class="hero-pill-tag">Total Recorded</span>
-            <h2 class="hero-big-title">{formatCentavos(totalCentavos)}</h2>
-            <p class="muted">{activeExpenses.length} active expense entries</p>
-          </section>
-
-          <section class="card stack">
-            <h2>By Category</h2>
-            <HorizontalRankBars rows={byCategoryRows} emptyText="No expenses recorded yet." />
-          </section>
-        </div>
+            <span class="mini-kpi-badge">{expenses.length} total</span>
+          </div>
+          {expenses.length === 0 ? (
+            <EmptyState
+              icon="₱"
+              title={STRINGS.expenses.noExpenses}
+              description="Log gym restocking, bills, or repairs so your monthly net profit stays accurate."
+            />
+          ) : (
+            <div class="card-scroll-body data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Source</th>
+                    {canVoid && <th>Action</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {expenses.slice(0, 40).map((exp) => (
+                    <tr key={exp.id}>
+                      <td class="muted">{formatManilaDateTime(exp.createdAt)}</td>
+                      <td>
+                        <span class="mini-kpi-badge">
+                          {STRINGS.expenses.categories[exp.category]}
+                        </span>
+                      </td>
+                      <td>
+                        <strong>{exp.description}</strong>
+                        {exp.voided && <span class="status-pill status-expired"> VOIDED</span>}
+                      </td>
+                      <td>
+                        <strong>{formatCentavos(exp.amountCentavos)}</strong>
+                      </td>
+                      <td>
+                        <span
+                          class={`status-pill ${exp.paidFromTill ? 'status-active' : 'status-expiring'}`}
+                        >
+                          {exp.paidFromTill ? 'Cash Till' : 'External'}
+                        </span>
+                      </td>
+                      {canVoid && (
+                        <td>
+                          {!exp.voided && (
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              onClick={() => handleVoid(exp)}
+                            >
+                              Void
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
-    </div>
+
+      <div class="bento-col-aside">
+        <section class="card stack bento-card-grow">
+          <div class="list-row-plain">
+            <h2>By Category</h2>
+            <span class="mini-kpi-badge">{byCategoryRows.length} active</span>
+          </div>
+          {byCategoryRows.length === 0 ? (
+            <EmptyState
+              icon="★"
+              title="No expenses recorded yet"
+              description="Once expenses are logged, category totals will appear here."
+            />
+          ) : (
+            <HorizontalRankBars rows={byCategoryRows} emptyText="No expenses recorded yet." />
+          )}
+        </section>
+      </div>
+    </BentoGrid>
   );
 }

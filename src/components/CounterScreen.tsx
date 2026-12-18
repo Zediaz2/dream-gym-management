@@ -25,8 +25,8 @@ import type {
   User,
 } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, toManilaDateString } from '../utils/format';
-import { ArcGauge, MiniSparkline, SplitBar } from './Charts';
-import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard } from './PageLayout';
+import { ArcGauge, SplitBar } from './Charts';
+import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
 
 interface CounterScreenProps {
   currentUser: User;
@@ -258,53 +258,40 @@ export function CounterScreen({
         />
       </HeroGaugeCard>
 
-      {/* 4-card KPI Row with Sparklines matching template */}
+      {/* 4-card KPI Row */}
       <section class="mini-kpi-grid" aria-label="Today's quick stats">
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-left">
-            <div class="mini-kpi-top">
-              <span class="mini-kpi-icon">₱</span>
-              <span class="muted">Today's Sales</span>
-            </div>
-            <div class="mini-kpi-val">{formatCentavos(todaySummary.totalCentavos)}</div>
-          </div>
-          <MiniSparkline values={revenueSpark} color="#723EC3" />
-        </div>
-
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-left">
-            <div class="mini-kpi-top">
-              <span class="mini-kpi-icon">↗</span>
-              <span class="muted">Entrances</span>
-            </div>
-            <div class="mini-kpi-val">{activeCheckinsCount}</div>
-          </div>
-          <MiniSparkline values={[0, activeCheckinsCount]} color="#FFCF95" />
-        </div>
-
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-left">
-            <div class="mini-kpi-top">
-              <span class="mini-kpi-icon">#</span>
-              <span class="muted">Transactions</span>
-            </div>
-            <div class="mini-kpi-val">{activeTxCount}</div>
-          </div>
-          <MiniSparkline values={[0, activeTxCount]} color="#723EC3" />
-        </div>
-
-        <div class="mini-kpi-card">
-          <div class="mini-kpi-left">
-            <div class="mini-kpi-top">
-              <span class="mini-kpi-icon">⏱</span>
-              <span class="muted">Starting Till</span>
-            </div>
-            <div class="mini-kpi-val">
-              {openShiftRecord ? formatCentavos(openShiftRecord.startingCashCentavos) : '₱0'}
-            </div>
-          </div>
-          <span class="mini-kpi-badge">{openShiftRecord ? 'Open' : 'Closed'}</span>
-        </div>
+        <KpiCard
+          icon="₱"
+          label="Today's Sales"
+          value={formatCentavos(todaySummary.totalCentavos)}
+          subtext={`Cash ${formatCentavos(todaySummary.cashCentavos)}`}
+          sparkValues={revenueSpark}
+          sparkColor="#723EC3"
+        />
+        <KpiCard
+          icon="↗"
+          label="Entrances"
+          value={activeCheckinsCount}
+          subtext="Walk-ins & check-ins"
+          sparkValues={[0, activeCheckinsCount]}
+          sparkColor="#FFCF95"
+        />
+        <KpiCard
+          icon="#"
+          label="Transactions"
+          value={activeTxCount}
+          subtext={`GCash ${formatCentavos(todaySummary.gcashCentavos)}`}
+          sparkValues={[0, activeTxCount]}
+          sparkColor="#723EC3"
+        />
+        <KpiCard
+          icon="⏱"
+          label="Starting Till"
+          value={openShiftRecord ? formatCentavos(openShiftRecord.startingCashCentavos) : '₱0'}
+          subtext={openShiftRecord ? 'Shift Open' : 'Shift Closed'}
+          sparkValues={[0, openShiftRecord ? openShiftRecord.startingCashCentavos : 0]}
+          sparkColor="#FFCF95"
+        />
       </section>
 
       {!openShiftRecord && (
