@@ -15,6 +15,18 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-18] Visual redesign: Obsidian & Emerald athletic theme + SVG charts
+- Phase / tasks: P5 / P5-6a (user-requested visual & chart upgrade)
+- What changed:
+  - Added zero-dependency SVG/CSS charts (`src/components/Charts.tsx`): `SplitBar`, `VerticalBarChart`, `DonutChart`, and `HorizontalRankBars`.
+  - Redesigned the palette (`src/styles.css`, `src/app.tsx`) into an athletic Obsidian (`#0f172a`) + Kinetic Emerald (`#10b981`) + Solar Amber (`#f59e0b`) + GCash Blue (`#007dfe`) theme with an obsidian glass floating pill navbar and dumbbell emblem.
+  - Upgraded `CounterScreen` into a 2-column register layout (KPI hero strip, seamless single-surface product cards, sticky dark Live Ticket panel, and Cash/GCash split bar).
+  - Added a Member Status `DonutChart` to `MembersScreen`, live payment `SplitBar` + KPI cards to `ShiftsScreen`, and full visual graphs (daily/hourly attendance bar charts, best-seller ranking bars, income vs expenses split, KPI strip) to `ReportsScreen`.
+- Files touched: `src/components/Charts.tsx`, `src/components/CounterScreen.tsx`, `src/components/MembersScreen.tsx`, `src/components/ShiftsScreen.tsx`, `src/components/ReportsScreen.tsx`, `src/app.tsx`, `src/styles.css`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (28.37 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-18] Phase 5 expenses, owner reports, and CSV exports
 - Phase / tasks: P5 / P5-1, P5-2, P5-3, P5-4, P5-5, P5-6, P5-7
 - What changed:

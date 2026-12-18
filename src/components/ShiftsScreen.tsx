@@ -6,6 +6,7 @@ import { STRINGS } from '../i18n/strings';
 import { closeShift, getShiftLiveTotals, openShift } from '../services/shifts';
 import type { GymSettings, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
+import { SplitBar } from './Charts';
 
 interface ShiftsScreenProps {
   currentUser: User;
@@ -132,33 +133,49 @@ export function ShiftsScreen({
             </p>
 
             {liveTotals && (
-              <div class="grid-2">
-                <div class="member-card">
-                  <span class="muted">{STRINGS.shifts.startingLabel}</span>
-                  <strong>{formatCentavos(openShiftRecord.startingCashCentavos)}</strong>
-                </div>
-                <div class="member-card">
-                  <span class="muted">{STRINGS.shifts.cashSalesLabel}</span>
-                  <strong>{formatCentavos(liveTotals.cashSalesCentavos)}</strong>
-                </div>
-                <div class="member-card">
-                  <span class="muted">{STRINGS.shifts.cashExpensesLabel}</span>
-                  <strong>{formatCentavos(liveTotals.cashExpensesCentavos)}</strong>
-                </div>
-                <div class="member-card">
-                  <span class="muted">{STRINGS.shifts.expectedCashLabel}</span>
-                  <strong>{formatCentavos(liveTotals.expectedCashCentavos)}</strong>
-                </div>
-                <div class="member-card">
-                  <span class="muted">{STRINGS.shifts.gcashTotalLabel}</span>
-                  <strong>{formatCentavos(liveTotals.gcashTotalCentavos)}</strong>
-                </div>
-                {settings.mayaEnabled && (
-                  <div class="member-card">
-                    <span class="muted">{STRINGS.shifts.mayaTotalLabel}</span>
-                    <strong>{formatCentavos(liveTotals.mayaTotalCentavos)}</strong>
+              <div class="stack">
+                <div class="kpi-strip">
+                  <div class="kpi-card kpi-card-dark">
+                    <span class="muted">{STRINGS.shifts.expectedCashLabel}</span>
+                    <span class="kpi-value">{formatCentavos(liveTotals.expectedCashCentavos)}</span>
+                    <span class="muted">
+                      Start {formatCentavos(openShiftRecord.startingCashCentavos)} + Sales{' '}
+                      {formatCentavos(liveTotals.cashSalesCentavos)} − Exp{' '}
+                      {formatCentavos(liveTotals.cashExpensesCentavos)}
+                    </span>
                   </div>
-                )}
+                  <div class="kpi-card">
+                    <span class="muted">{STRINGS.shifts.gcashTotalLabel}</span>
+                    <span class="kpi-value">{formatCentavos(liveTotals.gcashTotalCentavos)}</span>
+                    <span class="muted">Verify against GCash app</span>
+                  </div>
+                </div>
+                <SplitBar
+                  segments={[
+                    {
+                      label: 'Cash Sales',
+                      value: liveTotals.cashSalesCentavos,
+                      color: '#10b981',
+                      displayValue: formatCentavos(liveTotals.cashSalesCentavos),
+                    },
+                    {
+                      label: 'GCash',
+                      value: liveTotals.gcashTotalCentavos,
+                      color: '#007dfe',
+                      displayValue: formatCentavos(liveTotals.gcashTotalCentavos),
+                    },
+                    ...(settings.mayaEnabled
+                      ? [
+                          {
+                            label: 'Maya',
+                            value: liveTotals.mayaTotalCentavos,
+                            color: '#f59e0b',
+                            displayValue: formatCentavos(liveTotals.mayaTotalCentavos),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </div>
             )}
 

@@ -25,6 +25,7 @@ import type {
   User,
 } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, toManilaDateString } from '../utils/format';
+import { SplitBar } from './Charts';
 
 interface CounterScreenProps {
   currentUser: User;
@@ -100,6 +101,11 @@ export function CounterScreen({
   const todaySummary = useMemo(
     () => summarizeTodayTransactions(entrances, sales, payments, today),
     [entrances, sales, payments, today],
+  );
+
+  const activeCheckinsCount = useMemo(
+    () => todaySummary.items.filter((i) => i.targetType === 'entrance' && !i.voided).length,
+    [todaySummary.items],
   );
 
   function adjustQty(productId: string, delta: number) {
@@ -182,127 +188,222 @@ export function CounterScreen({
   const canRequestVoid = hasPermission(currentUser.role, 'void_request');
   const canApproveVoid = hasPermission(currentUser.role, 'void_approve');
 
+  const splitSegments = [
+    {
+      label: 'Cash',
+      value: todaySummary.cashCentavos,
+      color: '#10b981',
+      displayValue: formatCentavos(todaySummary.cashCentavos),
+    },
+    {
+      label: 'GCash',
+      value: todaySummary.gcashCentavos,
+      color: '#007dfe',
+      displayValue: formatCentavos(todaySummary.gcashCentavos),
+    },
+    ...(settings.mayaEnabled
+      ? [
+          {
+            label: 'Maya',
+            value: todaySummary.mayaCentavos,
+            color: '#f59e0b',
+            displayValue: formatCentavos(todaySummary.mayaCentavos),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div class="stack">
-      <section class="card stack">
-        <h1>{STRINGS.counter.title}</h1>
-        {!openShiftRecord && (
-          <div class="expired-box">
-            <strong>{STRINGS.counter.noShiftTitle}</strong>
-            <span class="muted">{STRINGS.counter.noShiftHint}</span>
+      <div class="kpi-strip">
+        <div class="kpi-card kpi-card-dark">
+          <span class="muted">Today's Revenue</span>
+          <span class="kpi-value">{formatCentavos(todaySummary.totalCentavos)}</span>
+          <span class="muted">
+            {todaySummary.items.filter((i) => !i.voided).length} active entries
+          </span>
+        </div>
+        <div class="kpi-card">
+          <span class="muted">Entrances Today</span>
+          <span class="kpi-value">{activeCheckinsCount}</span>
+          <span class="muted">Walk-ins & check-ins</span>
+        </div>
+        <div class="kpi-card kpi-card-amber">
+          <span class="muted">Shift Status</span>
+          <span class="kpi-value">{openShiftRecord ? 'Open' : 'Closed'}</span>
+          <span class="muted">
+            {openShiftRecord
+              ? `Till start ${formatCentavos(openShiftRecord.startingCashCentavos)}`
+              : 'Open shift to charge'}
+          </span>
+        </div>
+      </div>
+
+      {!openShiftRecord && (
+        <div class="expired-box">
+          <strong>{STRINGS.counter.noShiftTitle}</strong>
+          <span class="muted">{STRINGS.counter.noShiftHint}</span>
+          <div class="btn-group">
+            <button type="button" class="btn btn-primary" onClick={onGoToShifts}>
+              {STRINGS.counter.openShiftNowBtn}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {notice && <p class="alert-success">{notice}</p>}
+      {error && <p class="alert-error">{error}</p>}
+
+      <div class="counter-layout">
+        <section class="card stack">
+          <h1>{STRINGS.counter.title}</h1>
+
+          <div class="stack">
+            <strong>{STRINGS.counter.walkinHeading}</strong>
             <div class="btn-group">
-              <button type="button" class="btn btn-primary" onClick={onGoToShifts}>
-                {STRINGS.counter.openShiftNowBtn}
-              </button>
-            </div>
-          </div>
-        )}
-        {notice && <p class="alert-success">{notice}</p>}
-        {error && <p class="alert-error">{error}</p>}
-
-        <div class="stack">
-          <strong>{STRINGS.counter.walkinHeading}</strong>
-          <div class="btn-group">
-            <button
-              type="button"
-              class={`btn btn-lg ${walkinKind === 'walkin_regular' ? 'btn-primary' : ''}`}
-              onClick={() =>
-                setWalkinKind((k) => (k === 'walkin_regular' ? undefined : 'walkin_regular'))
-              }
-            >
-              {STRINGS.counter.regularBtn} {formatCentavos(settings.walkinRegularCentavos)}
-            </button>
-            <button
-              type="button"
-              class={`btn btn-lg ${walkinKind === 'walkin_student' ? 'btn-primary' : ''}`}
-              onClick={() =>
-                setWalkinKind((k) => (k === 'walkin_student' ? undefined : 'walkin_student'))
-              }
-            >
-              {STRINGS.counter.studentBtn} {formatCentavos(settings.walkinStudentCentavos)}
-            </button>
-            {walkinKind && (
-              <button type="button" class="btn" onClick={() => setWalkinKind(undefined)}>
-                {STRINGS.counter.noWalkinBtn}
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div class="stack">
-          <strong>{STRINGS.counter.productsHeading}</strong>
-          {activeProducts.length === 0 ? (
-            <p class="muted">{STRINGS.counter.noProducts}</p>
-          ) : (
-            <div class="product-grid">
-              {activeProducts.map((p) => {
-                const qty = quantities[p.id] ?? 0;
-                return (
-                  <div key={p.id} class={`product-tile ${qty > 0 ? 'product-tile-active' : ''}`}>
-                    <button
-                      type="button"
-                      class="btn product-add-btn"
-                      onClick={() => adjustQty(p.id, 1)}
-                    >
-                      <strong>{p.name}</strong>
-                      <span>{formatCentavos(p.priceCentavos)}</span>
-                    </button>
-                    {qty > 0 && (
-                      <div class="qty-row">
-                        <button type="button" class="btn" onClick={() => adjustQty(p.id, -1)}>
-                          −
-                        </button>
-                        <strong>{qty}</strong>
-                        <button type="button" class="btn" onClick={() => adjustQty(p.id, 1)}>
-                          +
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div class="stack">
-          <strong>{STRINGS.counter.paymentHeading}</strong>
-          <div class="btn-group">
-            <button
-              type="button"
-              class={`btn btn-lg ${paymentMethod === 'cash' ? 'btn-primary' : ''}`}
-              onClick={() => setPaymentMethod('cash')}
-            >
-              Cash
-            </button>
-            <button
-              type="button"
-              class={`btn btn-lg ${paymentMethod === 'gcash' ? 'btn-primary' : ''}`}
-              onClick={() => setPaymentMethod('gcash')}
-            >
-              GCash
-            </button>
-            {settings.mayaEnabled && (
               <button
                 type="button"
-                class={`btn btn-lg ${paymentMethod === 'maya' ? 'btn-primary' : ''}`}
-                onClick={() => setPaymentMethod('maya')}
+                class={`btn btn-lg ${walkinKind === 'walkin_regular' ? 'btn-primary' : ''}`}
+                onClick={() =>
+                  setWalkinKind((k) => (k === 'walkin_regular' ? undefined : 'walkin_regular'))
+                }
               >
-                Maya
+                {STRINGS.counter.regularBtn} · {formatCentavos(settings.walkinRegularCentavos)}
+              </button>
+              <button
+                type="button"
+                class={`btn btn-lg ${walkinKind === 'walkin_student' ? 'btn-primary' : ''}`}
+                onClick={() =>
+                  setWalkinKind((k) => (k === 'walkin_student' ? undefined : 'walkin_student'))
+                }
+              >
+                {STRINGS.counter.studentBtn} · {formatCentavos(settings.walkinStudentCentavos)}
+              </button>
+              {walkinKind && (
+                <button type="button" class="btn" onClick={() => setWalkinKind(undefined)}>
+                  {STRINGS.counter.noWalkinBtn}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div class="stack">
+            <strong>{STRINGS.counter.productsHeading}</strong>
+            {activeProducts.length === 0 ? (
+              <p class="muted">{STRINGS.counter.noProducts}</p>
+            ) : (
+              <div class="product-grid">
+                {activeProducts.map((p) => {
+                  const qty = quantities[p.id] ?? 0;
+                  return (
+                    <div key={p.id} class={`product-tile ${qty > 0 ? 'product-tile-active' : ''}`}>
+                      <button
+                        type="button"
+                        class="product-add-btn"
+                        onClick={() => adjustQty(p.id, 1)}
+                      >
+                        <strong>{p.name}</strong>
+                        <span class="product-price">{formatCentavos(p.priceCentavos)}</span>
+                      </button>
+                      {qty > 0 && (
+                        <div class="qty-row">
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            aria-label={`Decrease ${p.name}`}
+                            onClick={() => adjustQty(p.id, -1)}
+                          >
+                            −
+                          </button>
+                          <strong>{qty}</strong>
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            aria-label={`Increase ${p.name}`}
+                            onClick={() => adjustQty(p.id, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <aside class="card card-hero ticket-card stack">
+          <div class="list-row-plain">
+            <h2>Current Ticket</h2>
+            {(walkinKind || saleItems.length > 0) && (
+              <button type="button" class="btn btn-sm" onClick={clearTicket}>
+                {STRINGS.counter.clearBtn}
               </button>
             )}
           </div>
-          {paymentMethod !== 'cash' && (
-            <input
-              type="text"
-              placeholder={STRINGS.counter.refPlaceholder}
-              value={gcashRef}
-              onInput={(e) => setGcashRef((e.target as HTMLInputElement).value)}
-            />
-          )}
-        </div>
 
-        <div class="btn-group">
+          {!walkinKind && saleItems.length === 0 ? (
+            <p class="muted">Tap a walk-in entrance or product to start a ticket.</p>
+          ) : (
+            <div class="stack">
+              {walkinKind && (
+                <div class="ticket-line">
+                  <span>
+                    {walkinKind === 'walkin_regular' ? 'Walk-in Regular' : 'Walk-in Student'}
+                  </span>
+                  <strong>{formatCentavos(entranceCentavos)}</strong>
+                </div>
+              )}
+              {saleItems.map((item) => (
+                <div key={item.productId} class="ticket-line">
+                  <span>
+                    {item.quantity}× {item.productName}
+                  </span>
+                  <strong>{formatCentavos(item.subtotalCentavos)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div class="stack">
+            <strong>{STRINGS.counter.paymentHeading}</strong>
+            <div class="btn-group">
+              <button
+                type="button"
+                class={`btn ${paymentMethod === 'cash' ? 'btn-primary' : ''}`}
+                onClick={() => setPaymentMethod('cash')}
+              >
+                Cash
+              </button>
+              <button
+                type="button"
+                class={`btn ${paymentMethod === 'gcash' ? 'btn-gcash' : ''}`}
+                onClick={() => setPaymentMethod('gcash')}
+              >
+                GCash
+              </button>
+              {settings.mayaEnabled && (
+                <button
+                  type="button"
+                  class={`btn ${paymentMethod === 'maya' ? 'btn-primary' : ''}`}
+                  onClick={() => setPaymentMethod('maya')}
+                >
+                  Maya
+                </button>
+              )}
+            </div>
+            {paymentMethod !== 'cash' && (
+              <input
+                type="text"
+                placeholder={STRINGS.counter.refPlaceholder}
+                value={gcashRef}
+                onInput={(e) => setGcashRef((e.target as HTMLInputElement).value)}
+              />
+            )}
+          </div>
+
           <button
             type="button"
             class="btn btn-primary btn-lg"
@@ -311,13 +412,8 @@ export function CounterScreen({
           >
             {STRINGS.counter.chargeBtnPrefix} {formatCentavos(totals.totalCentavos)}
           </button>
-          {(walkinKind || saleItems.length > 0) && (
-            <button type="button" class="btn btn-lg" onClick={clearTicket}>
-              {STRINGS.counter.clearBtn}
-            </button>
-          )}
-        </div>
-      </section>
+        </aside>
+      </div>
 
       {voidTarget && (
         <section class="card stack">
@@ -352,11 +448,8 @@ export function CounterScreen({
           <h2>{STRINGS.counter.todayHeading}</h2>
           <strong>Total: {formatCentavos(todaySummary.totalCentavos)}</strong>
         </div>
-        <p class="muted">
-          Cash: {formatCentavos(todaySummary.cashCentavos)} · GCash:{' '}
-          {formatCentavos(todaySummary.gcashCentavos)}
-          {settings.mayaEnabled ? ` · Maya: ${formatCentavos(todaySummary.mayaCentavos)}` : ''}
-        </p>
+
+        <SplitBar segments={splitSegments} />
 
         {todaySummary.items.length === 0 ? (
           <p class="muted">{STRINGS.counter.noTodayTx}</p>
@@ -390,12 +483,16 @@ export function CounterScreen({
                     <>
                       <button
                         type="button"
-                        class="btn btn-primary"
+                        class="btn btn-primary btn-sm"
                         onClick={() => handleApprovePending(item)}
                       >
                         {STRINGS.counter.approveVoidBtn}
                       </button>
-                      <button type="button" class="btn" onClick={() => handleRejectPending(item)}>
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        onClick={() => handleRejectPending(item)}
+                      >
                         {STRINGS.counter.rejectVoidBtn}
                       </button>
                     </>
@@ -403,7 +500,7 @@ export function CounterScreen({
                   {!item.voided && item.voidStatus !== 'pending' && canRequestVoid && (
                     <button
                       type="button"
-                      class="btn"
+                      class="btn btn-sm"
                       onClick={() => {
                         setVoidTarget(item);
                         setVoidReason('');

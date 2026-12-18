@@ -27,6 +27,7 @@ import type {
   User,
 } from '../types/schema';
 import { formatCentavos, toManilaDateString } from '../utils/format';
+import { HorizontalRankBars, SplitBar, VerticalBarChart } from './Charts';
 
 interface ReportsScreenProps {
   currentUser: User;
@@ -110,6 +111,29 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
 
   return (
     <div class="stack">
+      <div class="kpi-strip">
+        <div class="kpi-card kpi-card-dark">
+          <span class="muted">Net Profit ({monthly.yearMonth})</span>
+          <span class="kpi-value">{formatCentavos(monthly.profitCentavos)}</span>
+          <span class="muted">
+            Income {formatCentavos(monthly.incomeCentavos)} − Expenses{' '}
+            {formatCentavos(monthly.expensesCentavos)}
+          </span>
+        </div>
+        <div class="kpi-card">
+          <span class="muted">Daily Income ({daily.date})</span>
+          <span class="kpi-value">{formatCentavos(daily.totalCentavos)}</span>
+          <span class="muted">
+            Cash {formatCentavos(daily.cashCentavos)} · GCash {formatCentavos(daily.gcashCentavos)}
+          </span>
+        </div>
+        <div class="kpi-card kpi-card-amber">
+          <span class="muted">Expiring / Expired</span>
+          <span class="kpi-value">{expiringMembers.length}</span>
+          <span class="muted">Members to follow up</span>
+        </div>
+      </div>
+
       <section class="card">
         <h1>{STRINGS.reports.title}</h1>
       </section>
@@ -161,35 +185,56 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
             </button>
           </div>
         </div>
-        <div class="grid-2">
-          <div class="member-card">
-            <span class="muted">Total Income</span>
-            <strong>{formatCentavos(daily.totalCentavos)}</strong>
-          </div>
-          <div class="member-card">
-            <span class="muted">Walk-ins / Entrances</span>
-            <strong>{formatCentavos(daily.entranceCentavos)}</strong>
-          </div>
-          <div class="member-card">
-            <span class="muted">Memberships</span>
-            <strong>{formatCentavos(daily.membershipCentavos)}</strong>
-          </div>
-          <div class="member-card">
-            <span class="muted">Products</span>
-            <strong>{formatCentavos(daily.productsCentavos)}</strong>
-          </div>
-          <div class="member-card">
-            <span class="muted">Cash</span>
-            <strong>{formatCentavos(daily.cashCentavos)}</strong>
-          </div>
-          <div class="member-card">
-            <span class="muted">GCash{settings.mayaEnabled ? ' / Maya' : ''}</span>
-            <strong>
-              {formatCentavos(daily.gcashCentavos)}
-              {settings.mayaEnabled ? ` / ${formatCentavos(daily.mayaCentavos)}` : ''}
-            </strong>
-          </div>
-        </div>
+
+        <SplitBar
+          segments={[
+            {
+              label: 'Walk-ins',
+              value: daily.entranceCentavos,
+              color: '#10b981',
+              displayValue: formatCentavos(daily.entranceCentavos),
+            },
+            {
+              label: 'Memberships',
+              value: daily.membershipCentavos,
+              color: '#f59e0b',
+              displayValue: formatCentavos(daily.membershipCentavos),
+            },
+            {
+              label: 'Products',
+              value: daily.productsCentavos,
+              color: '#06b6d4',
+              displayValue: formatCentavos(daily.productsCentavos),
+            },
+          ]}
+        />
+
+        <SplitBar
+          segments={[
+            {
+              label: 'Cash',
+              value: daily.cashCentavos,
+              color: '#10b981',
+              displayValue: formatCentavos(daily.cashCentavos),
+            },
+            {
+              label: 'GCash',
+              value: daily.gcashCentavos,
+              color: '#007dfe',
+              displayValue: formatCentavos(daily.gcashCentavos),
+            },
+            ...(settings.mayaEnabled
+              ? [
+                  {
+                    label: 'Maya',
+                    value: daily.mayaCentavos,
+                    color: '#f59e0b',
+                    displayValue: formatCentavos(daily.mayaCentavos),
+                  },
+                ]
+              : []),
+          ]}
+        />
       </section>
 
       <section class="card stack">
@@ -226,20 +271,22 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
             </button>
           </div>
         </div>
-        <div class="grid-2">
-          <div class="member-card">
-            <span class="muted">Monthly Income</span>
-            <strong>{formatCentavos(monthly.incomeCentavos)}</strong>
-          </div>
-          <div class="member-card">
-            <span class="muted">Monthly Expenses</span>
-            <strong>{formatCentavos(monthly.expensesCentavos)}</strong>
-          </div>
-          <div class="member-card">
-            <span class="muted">Net Profit</span>
-            <strong>{formatCentavos(monthly.profitCentavos)}</strong>
-          </div>
-        </div>
+        <SplitBar
+          segments={[
+            {
+              label: 'Income',
+              value: monthly.incomeCentavos,
+              color: '#10b981',
+              displayValue: formatCentavos(monthly.incomeCentavos),
+            },
+            {
+              label: 'Expenses',
+              value: monthly.expensesCentavos,
+              color: '#ef4444',
+              displayValue: formatCentavos(monthly.expensesCentavos),
+            },
+          ]}
+        />
         <div class="muted">
           {(Object.keys(monthly.expensesByCategory) as ExpenseCategory[])
             .filter((cat) => monthly.expensesByCategory[cat] > 0)
@@ -274,20 +321,14 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
             {STRINGS.reports.exportCsvBtn}
           </button>
         </div>
-        {bestSellers.length === 0 ? (
-          <p class="muted">No product sales in {selectedMonth}.</p>
-        ) : (
-          <ul class="list">
-            {bestSellers.map((row) => (
-              <li key={row.productName} class="list-row">
-                <strong>{row.productName}</strong>
-                <span>
-                  {row.quantity} sold · {formatCentavos(row.revenueCentavos)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <HorizontalRankBars
+          emptyText={`No product sales in ${selectedMonth}.`}
+          rows={bestSellers.slice(0, 8).map((row) => ({
+            label: row.productName,
+            value: row.quantity,
+            rightLabel: `${row.quantity} sold · ${formatCentavos(row.revenueCentavos)}`,
+          }))}
+        />
       </section>
 
       <section class="card stack">
@@ -347,24 +388,40 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
           </button>
         </div>
         <p class="muted">
-          Total entrances in {selectedMonth}: {attendance.totalEntrances}
+          Total entrances in {selectedMonth}: <strong>{attendance.totalEntrances}</strong>
         </p>
+        <div class="stack">
+          <h3>Daily Check-ins & Walk-ins</h3>
+          <VerticalBarChart
+            emptyText={`No entrances recorded in ${selectedMonth}.`}
+            data={[...attendance.byDay]
+              .slice(0, 14)
+              .reverse()
+              .map((d, _, arr) => {
+                const peak = Math.max(...arr.map((x) => x.count));
+                return {
+                  label: d.date.slice(5),
+                  value: d.count,
+                  highlight: d.count === peak && d.count > 0,
+                };
+              })}
+          />
+        </div>
         {attendance.byHour.length > 0 && (
-          <div class="muted">
-            Busiest hours:{' '}
-            {attendance.byHour
-              .slice(0, 3)
-              .map((h) => `${formatHourLabel(h.hour)} (${h.count})`)
-              .join(' · ')}
-          </div>
-        )}
-        {attendance.byWeekday.length > 0 && (
-          <div class="muted">
-            Busiest days:{' '}
-            {attendance.byWeekday
-              .slice(0, 3)
-              .map((w) => `${w.weekday} (${w.count})`)
-              .join(' · ')}
+          <div class="stack">
+            <h3>Busiest Hours</h3>
+            <VerticalBarChart
+              data={[...attendance.byHour]
+                .sort((a, b) => a.hour - b.hour)
+                .map((h) => {
+                  const peak = attendance.byHour[0]?.count ?? 0;
+                  return {
+                    label: formatHourLabel(h.hour).replace(':00 ', ''),
+                    value: h.count,
+                    highlight: h.count === peak && h.count > 0,
+                  };
+                })}
+            />
           </div>
         )}
       </section>

@@ -30,6 +30,7 @@ import {
   parsePesosToCentavos,
   toManilaDateString,
 } from '../utils/format';
+import { DonutChart } from './Charts';
 
 interface MembersScreenProps {
   currentUser: User;
@@ -84,6 +85,20 @@ export function MembersScreen({
   // CSV import state
   const [showCsv, setShowCsv] = useState(false);
   const [csvText, setCsvText] = useState('');
+
+  const statusCounts = useMemo(() => {
+    let active = 0;
+    let expiring = 0;
+    let expired = 0;
+    for (const m of members) {
+      if (!m.active) continue;
+      const st = getMemberStatus(m.expiryDate, today, settings.expiringSoonDays);
+      if (st === 'active') active += 1;
+      else if (st === 'expiring') expiring += 1;
+      else expired += 1;
+    }
+    return { active, expiring, expired, total: active + expiring + expired };
+  }, [members, today, settings.expiringSoonDays]);
 
   const filtered = useMemo(() => {
     const byQuery = filterMembers(members, query, 200);
@@ -261,6 +276,20 @@ export function MembersScreen({
             </button>
           </div>
         </div>
+
+        <DonutChart
+          centerLabel={statusCounts.total}
+          centerSublabel="Members"
+          segments={[
+            { label: STRINGS.members.statusActive, value: statusCounts.active, color: '#10b981' },
+            {
+              label: STRINGS.members.statusExpiring,
+              value: statusCounts.expiring,
+              color: '#f59e0b',
+            },
+            { label: STRINGS.members.statusExpired, value: statusCounts.expired, color: '#ef4444' },
+          ]}
+        />
 
         <input
           type="search"

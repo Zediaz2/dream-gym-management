@@ -175,8 +175,17 @@ export function App() {
       <div class="pill-nav-wrapper">
         <header class="pill-nav" aria-label="Main navigation">
           <div class="pill-brand">
-            <span class="status-dot" title={STRINGS.offlineBadge} aria-hidden="true" />
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="9" width="3" height="6" rx="1" fill="#10b981" />
+                <rect x="19" y="9" width="3" height="6" rx="1" fill="#10b981" />
+                <rect x="5" y="6" width="3" height="12" rx="1.5" fill="#f8fafc" />
+                <rect x="16" y="6" width="3" height="12" rx="1.5" fill="#f8fafc" />
+                <rect x="8" y="10.5" width="8" height="3" rx="1" fill="#94a3b8" />
+              </svg>
+            </span>
             <strong class="brand">{STRINGS.appName}</strong>
+            <span class="status-dot" title={STRINGS.offlineBadge} aria-hidden="true" />
           </div>
 
           <nav class="pill-links" aria-label="Primary">
