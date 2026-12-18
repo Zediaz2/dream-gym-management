@@ -1,6 +1,6 @@
 # Dream Gym — Implementation Plan (Phase Tracker)
 
-**Last updated:** 2026-12-18 · **Current phase:** Phase 3 · **Overall:** 20 / 65 tasks done
+**Last updated:** 2026-12-18 · **Current phase:** Phase 4 · **Overall:** 26 / 65 tasks done
 
 > AI agents: read this file before every task and update it after every change (see `AGENTS.md`).
 > Checkbox key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason beside it)
@@ -11,7 +11,7 @@
 | 0 | Foundation and decisions | 6 | 6 | Done |
 | 1 | Core data, auth and roles | 6 | 6 | Done |
 | 2 | Members and check-in | 8 | 8 | Done |
-| 3 | Walk-ins, sales and payments | 6 | 0 | Not started |
+| 3 | Walk-ins, sales and payments | 6 | 6 | Done |
 | 4 | Shifts and cash count | 6 | 0 | Not started |
 | 5 | Expenses and reports | 7 | 0 | Not started |
 | 6 | Sync, owner remote access and backups | 7 | 0 | Not started |
@@ -62,12 +62,12 @@ Order matters: finish a phase's exit criteria before starting the next, unless t
 
 ## Phase 3 — Walk-ins, sales and payments
 **Goal:** the full counter workflow for money coming in.
-- [ ] **P3-1** Walk-in entrance buttons: Regular ₱40, Student ₱30
-- [ ] **P3-2** Payment method: Cash / GCash (Maya toggle in settings), optional GCash reference number
-- [ ] **P3-3** Product sale screen (sachet buttons, quantity, total)
-- [ ] **P3-4** Combined transaction (entrance + products in one payment)
-- [ ] **P3-5** Void flow: Staff requests with a reason, Owner approves; recorded in the audit log
-- [ ] **P3-6** "Today's transactions" list on the counter screen
+- [x] **P3-1** Walk-in entrance buttons: Regular ₱40, Student ₱30
+- [x] **P3-2** Payment method: Cash / GCash (Maya toggle in settings), optional GCash reference number
+- [x] **P3-3** Product sale screen (sachet buttons, quantity, total)
+- [x] **P3-4** Combined transaction (entrance + products in one payment)
+- [x] **P3-5** Void flow: Staff requests with a reason, Owner approves; recorded in the audit log
+- [x] **P3-6** "Today's transactions" list on the counter screen
 
 **Exit criteria:** a full busy-hour sequence can be entered quickly; totals match by hand calculation.
 

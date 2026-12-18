@@ -15,6 +15,17 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-18] Phase 3 walk-ins, product sales, payments, and void flow
+- Phase / tasks: P3 / P3-1, P3-2, P3-3, P3-4, P3-5, P3-6
+- What changed:
+  - Added pure counter calculations and today-in-Manila transaction summary (`src/domain/counter.ts`) excluding voided records from totals.
+  - Added `salesRepo` (`src/db/repositories.ts`) and counter/void services (`src/services/counter.ts`) for walk-ins, product sales, combined entrance + product transactions, and Staff-request / Owner-approve void workflow with audit logging.
+  - Built `CounterScreen` (`src/components/CounterScreen.tsx`) with Regular ₱40 / Student ₱30 walk-in buttons, product sachet quantity tiles, Cash/GCash/Maya payment selection with optional reference number, combined charge, and Today's Transactions list, wired into `src/app.tsx`.
+- Files touched: `src/domain/counter.ts`, `src/domain/counter.test.ts`, `src/db/repositories.ts`, `src/services/counter.ts`, `src/services/counter.test.ts`, `src/components/CounterScreen.tsx`, `src/i18n/strings.ts`, `src/app.tsx`, `src/styles.css`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (19.25 KB gzip / 300 KB max), `npm test` (21/21 passed across 8 test files), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 4 (`P4-1` open shift with starting cash).
+
 ## [2026-12-18] Phase 2 members, check-in, renewal, and CSV import
 - Phase / tasks: P2 / P2-1, P2-2, P2-3, P2-4, P2-5, P2-6, P2-7, P2-8
 - What changed:

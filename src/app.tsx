@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { hasPermission } from './auth/permissions';
+import { CounterScreen } from './components/CounterScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { MembersScreen } from './components/MembersScreen';
 import { SettingsScreen } from './components/SettingsScreen';
@@ -183,7 +184,9 @@ export function App() {
       </nav>
 
       <main class="shell">
-        {activeTab === 'settings' ? (
+        {activeTab === 'counter' ? (
+          <CounterScreen currentUser={currentUser} settings={settings} products={products} />
+        ) : activeTab === 'settings' ? (
           <SettingsScreen
             currentUser={currentUser}
             settings={settings}

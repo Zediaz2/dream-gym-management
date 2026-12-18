@@ -7,6 +7,7 @@ import {
   type MembershipPayment,
   type Product,
   type Role,
+  type Sale,
   type User,
 } from '../types/schema';
 import { createId } from '../utils/format';
@@ -26,11 +27,19 @@ export const membersRepo = {
 
 export const entrancesRepo = {
   getAll: () => getAllRecords<Entrance>('entrances'),
+  getById: (id: string) => getRecord<Entrance>('entrances', id),
   save: (entrance: Entrance) => putRecord<Entrance>('entrances', entrance),
+};
+
+export const salesRepo = {
+  getAll: () => getAllRecords<Sale>('sales'),
+  getById: (id: string) => getRecord<Sale>('sales', id),
+  save: (sale: Sale) => putRecord<Sale>('sales', sale),
 };
 
 export const membershipPaymentsRepo = {
   getAll: () => getAllRecords<MembershipPayment>('membershipPayments'),
+  getById: (id: string) => getRecord<MembershipPayment>('membershipPayments', id),
   save: (payment: MembershipPayment) => putRecord<MembershipPayment>('membershipPayments', payment),
 };
 
