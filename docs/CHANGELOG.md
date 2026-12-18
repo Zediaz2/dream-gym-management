@@ -15,6 +15,15 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Balance ReportsScreen 3-column height & remove empty space
+- Phase / tasks: P5 / P5-6e (Reports whitespace fix)
+- What changed:
+  - Rebalanced `src/components/ReportsScreen.tsx` across all 3 columns: `Attendance Trends` + `Busiest Hours` in column 1, `Daily Summary` + `Monthly Income, Expenses & Profit` (with `SplitBar`) + `Best-Selling Items` in column 2, and `Membership Mix` + `Expiring & Expired Memberships` (with `EmptyState`) in column 3.
+- Files touched: `src/components/ReportsScreen.tsx`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (35.97 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-19] Move Settings Recent Audit Log into a modal
 - Phase / tasks: P5 / P5-6e (Settings whitespace fix)
 - What changed:

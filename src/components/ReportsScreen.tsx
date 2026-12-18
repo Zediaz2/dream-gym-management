@@ -35,7 +35,7 @@ import {
   InteractiveBarChart,
   SplitBar,
 } from './Charts';
-import { BentoGrid, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
+import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
 
 interface ReportsScreenProps {
   currentUser: User;
@@ -290,104 +290,168 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
               data={chartView === 'days' ? dayBars : hourBars}
             />
           )}
+
+          {attendance.byHour.length > 0 && (
+            <div class="stack">
+              <h3>Busiest Hours</h3>
+              <HorizontalRankBars
+                rows={attendance.byHour.slice(0, 4).map((h) => ({
+                  label: formatHourLabel(h.hour),
+                  value: h.count,
+                  rightLabel: `${h.count} visits`,
+                }))}
+              />
+            </div>
+          )}
         </section>
 
-        <section class="card stack bento-col-secondary bento-card-grow">
-          <div class="list-row-plain">
-            <h2>{STRINGS.reports.dailyHeading}</h2>
-            <button
-              type="button"
-              class="btn btn-sm"
-              onClick={() =>
-                downloadCsv(
-                  `daily-summary-${daily.date}.csv`,
-                  toCsv(
-                    [
-                      'Date',
-                      'Entrances',
-                      'Memberships',
-                      'Products',
-                      'Total',
-                      'Cash',
-                      'GCash',
-                      'Maya',
-                    ],
-                    [
+        <div class="bento-col-secondary stack">
+          <section class="card stack">
+            <div class="list-row-plain">
+              <h2>{STRINGS.reports.dailyHeading}</h2>
+              <button
+                type="button"
+                class="btn btn-sm"
+                onClick={() =>
+                  downloadCsv(
+                    `daily-summary-${daily.date}.csv`,
+                    toCsv(
                       [
-                        daily.date,
-                        formatCentavos(daily.entranceCentavos),
-                        formatCentavos(daily.membershipCentavos),
-                        formatCentavos(daily.productsCentavos),
-                        formatCentavos(daily.totalCentavos),
-                        formatCentavos(daily.cashCentavos),
-                        formatCentavos(daily.gcashCentavos),
-                        formatCentavos(daily.mayaCentavos),
+                        'Date',
+                        'Entrances',
+                        'Memberships',
+                        'Products',
+                        'Total',
+                        'Cash',
+                        'GCash',
+                        'Maya',
                       ],
-                    ],
-                  ),
-                )
-              }
-            >
-              {STRINGS.reports.exportCsvBtn}
-            </button>
-          </div>
-          <SplitBar
-            segments={[
-              {
-                label: 'Walk-ins',
-                value: daily.entranceCentavos,
-                color: '#723EC3',
-                displayValue: formatCentavos(daily.entranceCentavos),
-              },
-              {
-                label: 'Memberships',
-                value: daily.membershipCentavos,
-                color: '#FFCF95',
-                displayValue: formatCentavos(daily.membershipCentavos),
-              },
-              {
-                label: 'Products',
-                value: daily.productsCentavos,
-                color: '#FFF0D9',
-                displayValue: formatCentavos(daily.productsCentavos),
-              },
-            ]}
-          />
-          <div class="list-row-plain">
-            <h2>{STRINGS.reports.monthlyHeading}</h2>
-            <button
-              type="button"
-              class="btn btn-sm"
-              onClick={() =>
-                downloadCsv(
-                  `monthly-profit-${monthly.yearMonth}.csv`,
-                  toCsv(
-                    ['Month', 'Income', 'Expenses', 'Profit'],
-                    [
                       [
-                        monthly.yearMonth,
-                        formatCentavos(monthly.incomeCentavos),
-                        formatCentavos(monthly.expensesCentavos),
-                        formatCentavos(monthly.profitCentavos),
+                        [
+                          daily.date,
+                          formatCentavos(daily.entranceCentavos),
+                          formatCentavos(daily.membershipCentavos),
+                          formatCentavos(daily.productsCentavos),
+                          formatCentavos(daily.totalCentavos),
+                          formatCentavos(daily.cashCentavos),
+                          formatCentavos(daily.gcashCentavos),
+                          formatCentavos(daily.mayaCentavos),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+                  )
+                }
+              >
+                {STRINGS.reports.exportCsvBtn}
+              </button>
+            </div>
+            <SplitBar
+              segments={[
+                {
+                  label: 'Walk-ins',
+                  value: daily.entranceCentavos,
+                  color: '#723EC3',
+                  displayValue: formatCentavos(daily.entranceCentavos),
+                },
+                {
+                  label: 'Memberships',
+                  value: daily.membershipCentavos,
+                  color: '#FFCF95',
+                  displayValue: formatCentavos(daily.membershipCentavos),
+                },
+                {
+                  label: 'Products',
+                  value: daily.productsCentavos,
+                  color: '#FFF0D9',
+                  displayValue: formatCentavos(daily.productsCentavos),
+                },
+              ]}
+            />
+            <div class="list-row-plain">
+              <h2>{STRINGS.reports.monthlyHeading}</h2>
+              <button
+                type="button"
+                class="btn btn-sm"
+                onClick={() =>
+                  downloadCsv(
+                    `monthly-profit-${monthly.yearMonth}.csv`,
+                    toCsv(
+                      ['Month', 'Income', 'Expenses', 'Profit'],
+                      [
+                        [
+                          monthly.yearMonth,
+                          formatCentavos(monthly.incomeCentavos),
+                          formatCentavos(monthly.expensesCentavos),
+                          formatCentavos(monthly.profitCentavos),
+                        ],
+                      ],
+                    ),
+                  )
+                }
+              >
+                {STRINGS.reports.exportCsvBtn}
+              </button>
+            </div>
+            <SplitBar
+              segments={[
+                {
+                  label: 'Income',
+                  value: monthly.incomeCentavos,
+                  color: '#723EC3',
+                  displayValue: formatCentavos(monthly.incomeCentavos),
+                },
+                {
+                  label: 'Expenses',
+                  value: monthly.expensesCentavos,
+                  color: '#FFCF95',
+                  displayValue: formatCentavos(monthly.expensesCentavos),
+                },
+              ]}
+            />
+            <div class="muted">
+              {(Object.keys(monthly.expensesByCategory) as ExpenseCategory[])
+                .filter((cat) => monthly.expensesByCategory[cat] > 0)
+                .map(
+                  (cat) =>
+                    `${STRINGS.expenses.categories[cat]}: ${formatCentavos(monthly.expensesByCategory[cat])}`,
                 )
-              }
-            >
-              {STRINGS.reports.exportCsvBtn}
-            </button>
-          </div>
-          <div class="muted">
-            {(Object.keys(monthly.expensesByCategory) as ExpenseCategory[])
-              .filter((cat) => monthly.expensesByCategory[cat] > 0)
-              .map(
-                (cat) =>
-                  `${STRINGS.expenses.categories[cat]}: ${formatCentavos(monthly.expensesByCategory[cat])}`,
-              )
-              .join(' · ') || 'No expenses in this month.'}
-          </div>
-        </section>
+                .join(' · ') || 'No expenses in this month.'}
+            </div>
+          </section>
+
+          <section class="card stack bento-card-grow">
+            <div class="list-row-plain">
+              <h2>{STRINGS.reports.bestSellersHeading}</h2>
+              <button
+                type="button"
+                class="btn btn-sm"
+                onClick={() =>
+                  downloadCsv(
+                    `best-sellers-${selectedMonth}.csv`,
+                    toCsv(
+                      ['Product', 'Quantity', 'Revenue'],
+                      bestSellers.map((r) => [
+                        r.productName,
+                        r.quantity,
+                        formatCentavos(r.revenueCentavos),
+                      ]),
+                    ),
+                  )
+                }
+              >
+                {STRINGS.reports.exportCsvBtn}
+              </button>
+            </div>
+            <HorizontalRankBars
+              emptyText={`No product sales in ${selectedMonth}.`}
+              rows={bestSellers.slice(0, 6).map((row) => ({
+                label: row.productName,
+                value: row.quantity,
+                rightLabel: `${row.quantity} sold · ${formatCentavos(row.revenueCentavos)}`,
+              }))}
+            />
+          </section>
+        </div>
       </div>
 
       <div class="bento-col-aside">
@@ -412,40 +476,7 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
           />
         </section>
 
-        <section class="card stack">
-          <div class="list-row-plain">
-            <h2>{STRINGS.reports.bestSellersHeading}</h2>
-            <button
-              type="button"
-              class="btn btn-sm"
-              onClick={() =>
-                downloadCsv(
-                  `best-sellers-${selectedMonth}.csv`,
-                  toCsv(
-                    ['Product', 'Quantity', 'Revenue'],
-                    bestSellers.map((r) => [
-                      r.productName,
-                      r.quantity,
-                      formatCentavos(r.revenueCentavos),
-                    ]),
-                  ),
-                )
-              }
-            >
-              {STRINGS.reports.exportCsvBtn}
-            </button>
-          </div>
-          <HorizontalRankBars
-            emptyText={`No product sales in ${selectedMonth}.`}
-            rows={bestSellers.slice(0, 6).map((row) => ({
-              label: row.productName,
-              value: row.quantity,
-              rightLabel: `${row.quantity} sold · ${formatCentavos(row.revenueCentavos)}`,
-            }))}
-          />
-        </section>
-
-        <section class="card stack">
+        <section class="card stack bento-card-grow">
           <div class="list-row-plain">
             <h2>{STRINGS.reports.expiringHeading}</h2>
             <button
@@ -465,20 +496,26 @@ export function ReportsScreen({ currentUser, settings }: ReportsScreenProps) {
             </button>
           </div>
           {expiringMembers.length === 0 ? (
-            <p class="muted">No expiring or expired members.</p>
+            <EmptyState
+              icon="✓"
+              title="All members are up to date"
+              description="Members expiring soon or already expired will appear here for follow-up."
+            />
           ) : (
-            <ul class="list">
-              {expiringMembers.map((m) => (
-                <li key={m.id} class="list-row">
-                  <div>
-                    <strong>{m.name}</strong>
-                    {m.contact && <span class="muted"> · {m.contact}</span>}
-                    <div class="muted">Expires: {m.expiryDate}</div>
-                  </div>
-                  <span class={`status-pill status-${m.status}`}>{m.status}</span>
-                </li>
-              ))}
-            </ul>
+            <div class="card-scroll-body">
+              <ul class="list">
+                {expiringMembers.map((m) => (
+                  <li key={m.id} class="list-row">
+                    <div>
+                      <strong>{m.name}</strong>
+                      {m.contact && <span class="muted"> · {m.contact}</span>}
+                      <div class="muted">Expires: {m.expiryDate}</div>
+                    </div>
+                    <span class={`status-pill status-${m.status}`}>{m.status}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
       </div>
