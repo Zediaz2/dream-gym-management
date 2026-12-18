@@ -15,6 +15,15 @@ Newest entries at the TOP. Every change to the project gets an entry (agents and
 
 ---
 
+## [2026-12-19] Move Add/Edit Member form into a modal dialog
+- Phase / tasks: P5 / P5-6e (Members modal form)
+- What changed:
+  - Moved the Add / Edit Member form in `src/components/MembersScreen.tsx` into a modal dialog (`.modal-backdrop` + `.modal-card`) supporting `Escape` key and backdrop click to close, keeping `Membership Mix` clean on the right column.
+- Files touched: `src/components/MembersScreen.tsx`, `docs/CHANGELOG.md`
+- How it was tested: `npm run build`, `npm run budget` (36.09 KB gzip / 300 KB max), `npm test` (27/27 passed), `npm run lint`, `npm run format:check`
+- Decisions: none
+- Follow-ups / known issues: Ready to start Phase 6 (`P6-1` backend set up — auth, database, hosting).
+
 ## [2026-12-19] Balance ReportsScreen 3-column height & remove empty space
 - Phase / tasks: P5 / P5-6e (Reports whitespace fix)
 - What changed:

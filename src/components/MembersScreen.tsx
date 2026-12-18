@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   addOneCalendarMonth,
   filterMembers,
@@ -86,6 +86,15 @@ export function MembersScreen({
   // CSV import state
   const [showCsv, setShowCsv] = useState(false);
   const [csvText, setCsvText] = useState('');
+
+  useEffect(() => {
+    if (!showForm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowForm(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showForm]);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -488,60 +497,84 @@ export function MembersScreen({
         </section>
 
         {showForm && (
-          <section class="card stack">
-            <h2>{editingMember ? 'Edit Member' : 'Add Member'}</h2>
-            <form onSubmit={handleSaveMember} class="stack">
-              <label class="field">
-                <span>{STRINGS.members.nameLabel}</span>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onInput={(e) => setName((e.target as HTMLInputElement).value)}
-                />
-              </label>
-              <label class="field">
-                <span>{STRINGS.members.contactLabel}</span>
-                <input
-                  type="text"
-                  value={contact}
-                  onInput={(e) => setContact((e.target as HTMLInputElement).value)}
-                />
-              </label>
-              <label class="field">
-                <span>{STRINGS.members.startDateLabel}</span>
-                <input
-                  type="date"
-                  required
-                  value={startDate}
-                  onInput={(e) => {
-                    const val = (e.target as HTMLInputElement).value;
-                    setStartDate(val);
-                    if (!editingMember && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
-                      setExpiryDate(addOneCalendarMonth(val));
-                    }
-                  }}
-                />
-              </label>
-              <label class="field">
-                <span>{STRINGS.members.expiryDateLabel}</span>
-                <input
-                  type="date"
-                  required
-                  value={expiryDate}
-                  onInput={(e) => setExpiryDate((e.target as HTMLInputElement).value)}
-                />
-              </label>
-              <div class="btn-group">
-                <button type="submit" class="btn btn-primary">
-                  {STRINGS.members.saveMemberBtn}
-                </button>
-                <button type="button" class="btn" onClick={() => setShowForm(false)}>
-                  {STRINGS.members.cancelBtn}
+          <div
+            class="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="member-form-modal-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowForm(false);
+            }}
+          >
+            <div class="modal-card stack">
+              <div class="list-row-plain">
+                <h2 id="member-form-modal-title">{editingMember ? 'Edit Member' : 'Add Member'}</h2>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-pill"
+                  aria-label="Close member form"
+                  onClick={() => setShowForm(false)}
+                >
+                  ✕ Close
                 </button>
               </div>
-            </form>
-          </section>
+              <div class="modal-scroll-body">
+                <form onSubmit={handleSaveMember} class="stack">
+                  <label class="field">
+                    <span>{STRINGS.members.nameLabel}</span>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onInput={(e) => setName((e.target as HTMLInputElement).value)}
+                    />
+                  </label>
+                  <label class="field">
+                    <span>{STRINGS.members.contactLabel}</span>
+                    <input
+                      type="text"
+                      value={contact}
+                      onInput={(e) => setContact((e.target as HTMLInputElement).value)}
+                    />
+                  </label>
+                  <div class="grid-2">
+                    <label class="field">
+                      <span>{STRINGS.members.startDateLabel}</span>
+                      <input
+                        type="date"
+                        required
+                        value={startDate}
+                        onInput={(e) => {
+                          const val = (e.target as HTMLInputElement).value;
+                          setStartDate(val);
+                          if (!editingMember && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                            setExpiryDate(addOneCalendarMonth(val));
+                          }
+                        }}
+                      />
+                    </label>
+                    <label class="field">
+                      <span>{STRINGS.members.expiryDateLabel}</span>
+                      <input
+                        type="date"
+                        required
+                        value={expiryDate}
+                        onInput={(e) => setExpiryDate((e.target as HTMLInputElement).value)}
+                      />
+                    </label>
+                  </div>
+                  <div class="btn-group">
+                    <button type="submit" class="btn btn-primary btn-pill">
+                      {STRINGS.members.saveMemberBtn}
+                    </button>
+                    <button type="button" class="btn btn-pill" onClick={() => setShowForm(false)}>
+                      {STRINGS.members.cancelBtn}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
         )}
 
         {showCsv && (
