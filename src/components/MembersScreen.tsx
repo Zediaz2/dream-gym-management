@@ -7,6 +7,7 @@ import {
   type MemberStatus,
 } from '../domain/members';
 import { STRINGS } from '../i18n/strings';
+import { toast } from '../utils/toast';
 import {
   chargeWalkinForExpiredMember,
   checkInMember,
@@ -156,9 +157,13 @@ export function MembersScreen({
       });
       onMemberSaved(saved);
       setShowForm(false);
-      setNotice(`Saved ${saved.name} (expires ${saved.expiryDate}).`);
+      const msg = `Saved ${saved.name} (expires ${saved.expiryDate}).`;
+      setNotice(msg);
+      toast.success(msg, editingMember ? 'Member Updated' : 'Member Added');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save member.');
+      const msg = err instanceof Error ? err.message : 'Failed to save member.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -167,9 +172,13 @@ export function MembersScreen({
     setNotice('');
     try {
       await checkInMember(currentUser, m, settings, today);
-      setNotice(`${STRINGS.members.checkedInPrefix} ${m.name}`);
+      const msg = `${STRINGS.members.checkedInPrefix} ${m.name}`;
+      setNotice(msg);
+      toast.success(msg, 'Checked In');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Check-in failed.');
+      const msg = err instanceof Error ? err.message : 'Check-in failed.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -202,11 +211,13 @@ export function MembersScreen({
       });
       onMemberSaved(updated);
       setRenewTarget(null);
-      setNotice(
-        `${STRINGS.members.renewedPrefix} ${updated.name} (new expiry: ${updated.expiryDate}).`,
-      );
+      const msg = `${STRINGS.members.renewedPrefix} ${updated.name} (new expiry: ${updated.expiryDate}).`;
+      setNotice(msg);
+      toast.success(msg, 'Payment Received');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Renewal failed.');
+      const msg = err instanceof Error ? err.message : 'Renewal failed.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -221,11 +232,13 @@ export function MembersScreen({
         amountCentavos,
         paymentMethod: 'cash',
       });
-      setNotice(
-        `${STRINGS.members.walkinChargedPrefix} ${m.name} (${formatCentavos(amountCentavos)})`,
-      );
+      const msg = `${STRINGS.members.walkinChargedPrefix} ${m.name} (${formatCentavos(amountCentavos)})`;
+      setNotice(msg);
+      toast.success(msg, 'Walk-in Payment');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Walk-in charge failed.');
+      const msg = err instanceof Error ? err.message : 'Walk-in charge failed.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -253,9 +266,13 @@ export function MembersScreen({
       onMembersImported(created);
       setCsvText('');
       setShowCsv(false);
-      setNotice(`Imported ${created.length} member(s).`);
+      const msg = `Imported ${created.length} member(s).`;
+      setNotice(msg);
+      toast.success(msg, 'CSV Import Complete');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import failed.');
+      const msg = err instanceof Error ? err.message : 'Import failed.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 

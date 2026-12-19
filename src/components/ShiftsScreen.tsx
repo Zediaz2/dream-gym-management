@@ -6,6 +6,7 @@ import { STRINGS } from '../i18n/strings';
 import { closeShift, getShiftLiveTotals, openShift } from '../services/shifts';
 import type { GymSettings, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
+import { toast } from '../utils/toast';
 import { ArcGauge, SplitBar } from './Charts';
 import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
 
@@ -73,9 +74,13 @@ export function ShiftsScreen({
     try {
       const opened = await openShift(currentUser, centavos);
       onShiftChanged(opened);
-      setNotice(`Shift opened with ${formatCentavos(centavos)}.`);
+      const msg = `Shift opened with ${formatCentavos(centavos)}.`;
+      setNotice(msg);
+      toast.success(msg, 'Shift Open');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to open shift.');
+      const msg = err instanceof Error ? err.message : 'Failed to open shift.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -95,9 +100,13 @@ export function ShiftsScreen({
       setCountedPesos('');
       setNotes('');
       const variance = closed.varianceCentavos ?? 0;
-      setNotice(`Shift closed. Variance: ${variance > 0 ? '+' : ''}${formatCentavos(variance)}.`);
+      const msg = `Shift closed. Variance: ${variance > 0 ? '+' : ''}${formatCentavos(variance)}.`;
+      setNotice(msg);
+      toast.success(msg, 'Shift Closed');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to close shift.');
+      const msg = err instanceof Error ? err.message : 'Failed to close shift.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 

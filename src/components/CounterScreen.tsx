@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hasPermission } from '../auth/permissions';
+import { toast } from '../utils/toast';
 import { entrancesRepo, membershipPaymentsRepo, salesRepo } from '../db/repositories';
 import {
   calculateCartTotals,
@@ -157,11 +158,13 @@ export function CounterScreen({
       });
       clearTicket();
       await refreshToday();
-      setNotice(
-        `${STRINGS.counter.chargedPrefix} ${formatCentavos(result.totalCentavos)} (${paymentMethod.toUpperCase()})`,
-      );
+      const msg = `${STRINGS.counter.chargedPrefix} ${formatCentavos(result.totalCentavos)} (${paymentMethod.toUpperCase()})`;
+      setNotice(msg);
+      toast.success(msg, 'Payment Recorded');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to record transaction.');
+      const msg = err instanceof Error ? err.message : 'Failed to record transaction.';
+      setError(msg);
+      toast.error(msg, 'Transaction Failed');
     }
   }
 
@@ -173,16 +176,22 @@ export function CounterScreen({
     try {
       if (hasPermission(currentUser.role, 'void_approve')) {
         await approveVoid(currentUser, voidTarget.targetType, voidTarget.id, voidReason);
-        setNotice(`Voided: ${voidTarget.label}`);
+        const msg = `Voided: ${voidTarget.label}`;
+        setNotice(msg);
+        toast.info(msg, 'Voided');
       } else {
         await requestVoid(currentUser, voidTarget.targetType, voidTarget.id, voidReason);
-        setNotice(`Void requested: ${voidTarget.label}`);
+        const msg = `Void requested: ${voidTarget.label}`;
+        setNotice(msg);
+        toast.info(msg, 'Void Requested');
       }
       setVoidTarget(null);
       setVoidReason('');
       await refreshToday();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Void action failed.');
+      const msg = err instanceof Error ? err.message : 'Void action failed.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -191,9 +200,13 @@ export function CounterScreen({
     try {
       await approveVoid(currentUser, item.targetType, item.id);
       await refreshToday();
-      setNotice(`Void approved: ${item.label}`);
+      const msg = `Void approved: ${item.label}`;
+      setNotice(msg);
+      toast.success(msg, 'Void Approved');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to approve void.');
+      const msg = err instanceof Error ? err.message : 'Failed to approve void.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -202,9 +215,13 @@ export function CounterScreen({
     try {
       await rejectVoid(currentUser, item.targetType, item.id);
       await refreshToday();
-      setNotice(`Void rejected: ${item.label}`);
+      const msg = `Void rejected: ${item.label}`;
+      setNotice(msg);
+      toast.info(msg, 'Void Rejected');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reject void.');
+      const msg = err instanceof Error ? err.message : 'Failed to reject void.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 

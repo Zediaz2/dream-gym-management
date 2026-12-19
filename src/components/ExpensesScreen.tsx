@@ -5,6 +5,7 @@ import { STRINGS } from '../i18n/strings';
 import { recordExpense, voidExpense } from '../services/expenses';
 import type { Expense, ExpenseCategory, Shift, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
+import { toast } from '../utils/toast';
 import { ArcGauge, HorizontalRankBars } from './Charts';
 import { BentoGrid, EmptyState, HeroGaugeCard, HeroPrimaryCard, KpiCard } from './PageLayout';
 
@@ -93,9 +94,13 @@ export function ExpensesScreen({ currentUser, openShiftRecord }: ExpensesScreenP
       setDescription('');
       setAmountPesos('');
       await refresh();
-      setNotice(`Recorded expense: ${saved.description} (${formatCentavos(saved.amountCentavos)})`);
+      const msg = `Recorded expense: ${saved.description} (${formatCentavos(saved.amountCentavos)})`;
+      setNotice(msg);
+      toast.success(msg, 'Expense Recorded');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to record expense.');
+      const msg = err instanceof Error ? err.message : 'Failed to record expense.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 
@@ -105,9 +110,13 @@ export function ExpensesScreen({ currentUser, openShiftRecord }: ExpensesScreenP
     try {
       await voidExpense(currentUser, exp.id, 'Voided by owner');
       await refresh();
-      setNotice(`Voided expense: ${exp.description}`);
+      const msg = `Voided expense: ${exp.description}`;
+      setNotice(msg);
+      toast.info(msg, 'Expense Voided');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to void expense.');
+      const msg = err instanceof Error ? err.message : 'Failed to void expense.';
+      setError(msg);
+      toast.error(msg);
     }
   }
 

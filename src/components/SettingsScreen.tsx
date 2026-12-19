@@ -10,6 +10,7 @@ import {
 } from '../services/admin';
 import type { AuditLogEntry, GymSettings, Product, Role, User } from '../types/schema';
 import { formatCentavos, formatManilaDateTime, parsePesosToCentavos } from '../utils/format';
+import { toast } from '../utils/toast';
 import { BentoGrid, KpiCard } from './PageLayout';
 
 interface SettingsScreenProps {
@@ -97,8 +98,11 @@ export function SettingsScreen({
       });
       onSettingsChanged(updated);
       setStatusMsg(STRINGS.settings.savedNotice);
+      toast.success(STRINGS.settings.savedNotice, 'Rates Updated');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save settings.');
+      const msg = err instanceof Error ? err.message : 'Failed to save settings.';
+      setErrorMsg(msg);
+      toast.error(msg);
     }
   }
 
@@ -119,8 +123,11 @@ export function SettingsScreen({
       onProductsChanged(saved);
       setProductName('');
       setProductPrice('');
+      toast.success(`Added ${saved.name} (${formatCentavos(saved.priceCentavos)})`, 'Product Added');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to add product.');
+      const msg = err instanceof Error ? err.message : 'Failed to add product.';
+      setErrorMsg(msg);
+      toast.error(msg);
     }
   }
 
@@ -134,8 +141,14 @@ export function SettingsScreen({
         active: !p.active,
       });
       onProductsChanged(saved);
+      toast.info(
+        `${saved.name} is now ${saved.active ? 'Active' : 'Inactive'}.`,
+        'Product Updated',
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update product.');
+      const msg = err instanceof Error ? err.message : 'Failed to update product.';
+      setErrorMsg(msg);
+      toast.error(msg);
     }
   }
 
@@ -151,8 +164,11 @@ export function SettingsScreen({
       onUsersChanged(created);
       setNewUserName('');
       setNewUserPin('');
+      toast.success(`Created account for ${created.name}`, 'Staff Added');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to create user.');
+      const msg = err instanceof Error ? err.message : 'Failed to create user.';
+      setErrorMsg(msg);
+      toast.error(msg);
     }
   }
 
@@ -161,8 +177,14 @@ export function SettingsScreen({
     try {
       const updated = await toggleUserActiveByOwner(currentUser, u);
       onUsersChanged(updated);
+      toast.info(
+        `${updated.name} is now ${updated.active ? 'Active' : 'Inactive'}.`,
+        'Account Updated',
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update user.');
+      const msg = err instanceof Error ? err.message : 'Failed to update user.';
+      setErrorMsg(msg);
+      toast.error(msg);
     }
   }
 

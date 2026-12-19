@@ -7,6 +7,7 @@ import { MembersScreen } from './components/MembersScreen';
 import { ReportsScreen } from './components/ReportsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import { ShiftsScreen } from './components/ShiftsScreen';
+import { ToastContainer } from './components/ToastContainer';
 import {
   auditRepo,
   createAuditActor,
@@ -26,6 +27,7 @@ import {
   type User,
 } from './types/schema';
 import { toManilaDateString } from './utils/format';
+import { toast } from './utils/toast';
 
 type Tab = 'counter' | 'members' | 'shifts' | 'expenses' | 'reports' | 'settings';
 
@@ -122,7 +124,11 @@ function NavIcon({ tab }: { tab: Tab }) {
 }
 
 export function App() {
-  const [loading, setLoading] = useState(true);
+  const [loadStage, setLoadStage] = useState<'loading' | 'loaded' | 'done'>('loading');
+  const [loginSplash, setLoginSplash] = useState<{
+    user: User;
+    phase: 'loading' | 'ready';
+  } | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -130,8 +136,11 @@ export function App() {
   const [openShiftRecord, setOpenShiftRecord] = useState<Shift | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('counter');
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   useEffect(() => {
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+
     async function loadInitial() {
       const [loadedUsers, loadedMembers, loadedSettings, loadedProducts, loadedOpenShift] =
         await Promise.all([
@@ -152,22 +161,40 @@ export function App() {
         const match = loadedUsers.find((u) => u.id === savedId && u.active);
         if (match) setCurrentUser(match);
       }
-      setLoading(false);
+      setLoadStage('loaded');
+      timerId = setTimeout(() => {
+        setLoadStage('done');
+      }, 480);
     }
 
     loadInitial().catch((err) => {
       console.error('Failed to load initial data:', err);
-      setLoading(false);
+      setLoadStage('done');
     });
+
+    return () => {
+      if (timerId) clearTimeout(timerId);
+    };
   }, []);
 
   function handleAuthenticated(user: User) {
     sessionStorage.setItem(SESSION_KEY, user.id);
     setCurrentUser(user);
     setActiveTab('counter');
+    setLoginSplash({ user, phase: 'loading' });
+
+    setTimeout(() => {
+      setLoginSplash((prev) => (prev ? { ...prev, phase: 'ready' } : null));
+    }, 520);
+
+    setTimeout(() => {
+      setLoginSplash(null);
+      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`, 'Unlocked');
+    }, 950);
   }
 
   async function handleLogout() {
+    setConfirmLogoutOpen(false);
     if (currentUser) {
       await auditRepo.log({
         ...createAuditActor(currentUser),
@@ -178,7 +205,18 @@ export function App() {
     }
     sessionStorage.removeItem(SESSION_KEY);
     setCurrentUser(null);
+    setLoginSplash(null);
+    toast.info('Session locked. See you next shift!', 'Logged out');
   }
+
+  useEffect(() => {
+    if (!confirmLogoutOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setConfirmLogoutOpen(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmLogoutOpen]);
 
   function upsertUser(next: User) {
     setUsers((prev) => {
@@ -214,11 +252,41 @@ export function App() {
     setMembers((prev) => [...prev, ...imported]);
   }
 
-  if (loading) {
+  if (loadStage !== 'done') {
+    const isLoaded = loadStage === 'loaded';
     return (
-      <main class="shell">
-        <section class="card">
-          <p>{STRINGS.loading}</p>
+      <main class={`loading-stage ${isLoaded ? 'loading-stage-done' : ''}`}>
+        <div class="login-backdrop" aria-hidden="true">
+          <div class="login-orb login-orb-1" />
+          <div class="login-orb login-orb-2" />
+          <div class="login-grid-bg" />
+        </div>
+        <section class={`loading-card ${isLoaded ? 'loading-card-ready' : ''}`}>
+          <div class="loading-emblem-wrap">
+            <span class={`loading-ring ${isLoaded ? 'loading-ring-done' : ''}`} aria-hidden="true" />
+            <div class="loading-emblem" aria-hidden="true">
+              {isLoaded ? (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                  <rect x="2" y="9" width="3" height="6" rx="1" fill="currentColor" />
+                  <rect x="19" y="9" width="3" height="6" rx="1" fill="currentColor" />
+                  <rect x="5" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
+                  <rect x="16" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
+                  <rect x="8" y="10.5" width="8" height="3" rx="1" fill="currentColor" />
+                </svg>
+              )}
+            </div>
+          </div>
+          <h1 class="loading-title">{STRINGS.appName}</h1>
+          <p class="loading-status">
+            {isLoaded ? 'Data loaded!' : 'Loading members, products & shifts...'}
+          </p>
+          <div class="loading-bar-track" aria-hidden="true">
+            <div class={`loading-bar-fill ${isLoaded ? 'loading-bar-complete' : ''}`} />
+          </div>
         </section>
       </main>
     );
@@ -226,7 +294,47 @@ export function App() {
 
   if (!currentUser) {
     return (
-      <LoginScreen users={users} onAuthenticated={handleAuthenticated} onUserCreated={upsertUser} />
+      <>
+        <LoginScreen users={users} onAuthenticated={handleAuthenticated} onUserCreated={upsertUser} />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  if (loginSplash) {
+    const isReady = loginSplash.phase === 'ready';
+    return (
+      <main class={`loading-stage ${isReady ? 'loading-stage-done' : ''}`}>
+        <div class="login-backdrop" aria-hidden="true">
+          <div class="login-orb login-orb-1" />
+          <div class="login-orb login-orb-2" />
+          <div class="login-grid-bg" />
+        </div>
+        <section class={`loading-card ${isReady ? 'loading-card-ready' : ''}`}>
+          <div class="loading-emblem-wrap">
+            <span class={`loading-ring ${isReady ? 'loading-ring-done' : ''}`} aria-hidden="true" />
+            <div class="loading-emblem" aria-hidden="true">
+              {isReady ? (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <span class="loading-initials">
+                  {loginSplash.user.name.slice(0, 2).toUpperCase()}
+                </span>
+              )}
+            </div>
+          </div>
+          <h1 class="loading-title">Welcome, {loginSplash.user.name.split(' ')[0]}!</h1>
+          <p class="loading-status">
+            {isReady ? 'Workspace ready!' : `Unlocking ${STRINGS.roles[loginSplash.user.role]} desk...`}
+          </p>
+          <div class="loading-bar-track" aria-hidden="true">
+            <div class={`loading-bar-fill ${isReady ? 'loading-bar-complete' : ''}`} />
+          </div>
+        </section>
+        <ToastContainer />
+      </main>
     );
   }
 
@@ -264,7 +372,7 @@ export function App() {
   };
 
   return (
-    <div class="app-shell">
+    <div class="app-shell workspace-reveal">
       <aside class="left-rail" aria-label="Main navigation">
         <div class="sidebar-brand">
           <span class="brand-emblem" aria-hidden="true">
@@ -311,7 +419,7 @@ export function App() {
             class="rail-logout-btn"
             title={STRINGS.logout}
             aria-label={STRINGS.logout}
-            onClick={handleLogout}
+            onClick={() => setConfirmLogoutOpen(true)}
           >
             <svg
               width="18"
@@ -413,6 +521,65 @@ export function App() {
           )}
         </main>
       </div>
+      {confirmLogoutOpen && (
+        <div
+          class="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-modal-title"
+          onClick={() => setConfirmLogoutOpen(false)}
+        >
+          <section
+            class="modal-card modal-card-sm modal-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div class="modal-logout-header">
+              <span class="modal-logout-icon" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </span>
+              <div>
+                <h2 id="logout-modal-title">Confirm Log Out</h2>
+                <p class="muted">
+                  Lock the desk and sign out of {currentUser.name}&apos;s session?
+                </p>
+              </div>
+            </div>
+            {openShiftRecord && (
+              <p class="modal-shift-note">
+                Heads up: A shift is currently open. You can still log back in anytime to close it.
+              </p>
+            )}
+            <div class="modal-actions">
+              <button
+                type="button"
+                class="btn"
+                onClick={() => setConfirmLogoutOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                onClick={handleLogout}
+              >
+                {STRINGS.logout}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      <ToastContainer />
     </div>
   );
 }
