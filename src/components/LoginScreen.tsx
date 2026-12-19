@@ -214,24 +214,6 @@ export function LoginScreen({ users, onAuthenticated, onUserCreated }: LoginScre
 
   const currentSelection = activeUsers.find((u) => u.id === selectedUserId) ?? activeUsers[0];
 
-  function appendDigit(digit: string) {
-    if (isVerifying || pin.length >= 6) return;
-    setError('');
-    setPin((prev) => (prev + digit).slice(0, 6));
-  }
-
-  function handleBackspace() {
-    if (isVerifying) return;
-    setError('');
-    setPin((prev) => prev.slice(0, -1));
-  }
-
-  function handleClearPin() {
-    if (isVerifying) return;
-    setError('');
-    setPin('');
-  }
-
   async function handleLogin(e: Event) {
     e.preventDefault();
     setError('');
@@ -360,74 +342,42 @@ export function LoginScreen({ users, onAuthenticated, onUserCreated }: LoginScre
 
               <div class="field">
                 <div class="login-pin-label-row">
-                  <span>{STRINGS.login.pinLabel}</span>
+                  <label for="login-pin-input">{STRINGS.login.pinLabel}</label>
+                </div>
+
+                <div class="login-pin-field-wrap">
+                  <span class="login-pin-field-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="11" width="18" height="11" rx="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                  </span>
+                  <input
+                    id="login-pin-input"
+                    ref={pinInputRef}
+                    type={showPin ? 'text' : 'password'}
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    autoComplete="current-password"
+                    placeholder="4–6 digit PIN"
+                    class="login-pin-input"
+                    value={pin}
+                    onInput={(e) => {
+                      const digits = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
+                      setPin(digits);
+                      setError('');
+                    }}
+                  />
                   <button
                     type="button"
                     class="login-pin-toggle"
+                    aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
                     onClick={() => setShowPin((v) => !v)}
                   >
-                    {showPin ? 'Hide PIN' : 'Show PIN'}
+                    {showPin ? 'Hide' : 'Show'}
                   </button>
                 </div>
-
-                <div class="login-pin-dots" aria-hidden="true">
-                  {[0, 1, 2, 3, 4, 5].map((idx) => (
-                    <span
-                      key={idx}
-                      class={`login-pin-dot ${idx < pin.length ? 'login-pin-dot-filled' : ''} ${
-                        idx === pin.length && pin.length < 6 ? 'login-pin-dot-next' : ''
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <input
-                  ref={pinInputRef}
-                  type={showPin ? 'text' : 'password'}
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  autoComplete="current-password"
-                  placeholder="Enter 4–6 digit PIN"
-                  class="login-pin-input"
-                  value={pin}
-                  onInput={(e) => {
-                    const digits = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
-                    setPin(digits);
-                    setError('');
-                  }}
-                />
-              </div>
-
-              <div class="pin-keypad" role="group" aria-label="PIN numeric keypad">
-                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
-                  <button
-                    key={digit}
-                    type="button"
-                    class="pin-key"
-                    onClick={() => appendDigit(digit)}
-                  >
-                    {digit}
-                  </button>
-                ))}
-                <button type="button" class="pin-key pin-key-action" onClick={handleClearPin}>
-                  Clear
-                </button>
-                <button type="button" class="pin-key" onClick={() => appendDigit('0')}>
-                  0
-                </button>
-                <button
-                  type="button"
-                  class="pin-key pin-key-action"
-                  aria-label="Backspace"
-                  onClick={handleBackspace}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" />
-                    <line x1="18" y1="9" x2="12" y2="15" />
-                    <line x1="12" y1="9" x2="18" y2="15" />
-                  </svg>
-                </button>
               </div>
 
               {error && <p class="alert-error">{error}</p>}
