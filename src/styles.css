@@ -394,7 +394,7 @@ textarea {
   .left-rail {
     position: fixed;
     top: auto;
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     left: 12px;
     right: 12px;
     width: auto;
@@ -402,9 +402,12 @@ textarea {
     padding: 6px 8px;
     border-radius: 9999px;
     border: 1px solid var(--border-strong);
+    background: rgba(26, 32, 59, 0.94);
+    backdrop-filter: blur(14px);
     flex-direction: row;
     justify-content: space-between;
     gap: 4px;
+    z-index: 50;
     box-shadow: var(--shadow-md);
   }
 
@@ -2378,7 +2381,11 @@ select:focus {
 }
 
 .workspace-reveal {
-  animation: workspace-reveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: workspace-fade 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.workspace-reveal .workspace-canvas {
+  animation: workspace-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ============================================================================
@@ -2623,6 +2630,15 @@ select:focus {
   to {
     opacity: 0;
     transform: scale(1.03);
+  }
+}
+
+@keyframes workspace-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
